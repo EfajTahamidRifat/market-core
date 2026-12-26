@@ -198,3 +198,33 @@ def test_audit_log_api(client, factory):
     client.post("/api/v1/admin/products", headers=headers, json={"name": "Logged"})
     res = client.get("/api/v1/admin/audit-logs?action=product.created", headers=headers).json
     assert res["total"] == 1 and res["items"][0]["actor_id"] == admin.id
+
+
+def _count_queries(app, fn) -> int:
+    from sqlalchemy import event
+
+    from app.extensions import db
+
+    count = 0
+
+    def before(*args, **kwargs):
+        nonlocal count
+        count += 1
+
+    engine = db.engine
+    event.listen(engine, "before_cursor_execute", before)
+    try:
+        fn()
+    finally:
+        event.remove(engine, "before_cursor_execute", before)
+    return count
+
+
+def test_product_listing_has_no_n_plus_one(app, client, factory):
+    for _ in range(3):
+        factory.product()
+    small = _count_queries(app, lambda: client.get("/api/v1/products"))
+    for _ in range(12):
+        factory.product()
+    large = _count_queries(app, lambda: client.get("/api/v1/products"))
+    assert large == small
