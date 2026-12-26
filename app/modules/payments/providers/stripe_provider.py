@@ -37,6 +37,11 @@ _EVENT_TYPES = {
 }
 
 
+def _plain(obj) -> dict:
+    """Stripe SDK objects are not dicts; convert them before reading fields."""
+    return obj.to_dict() if hasattr(obj, "to_dict") else dict(obj)
+
+
 def _wrap(exc: Exception) -> PaymentProviderError:
     retryable = isinstance(exc, (stripe.APIConnectionError, stripe.RateLimitError)) or (
         isinstance(exc, stripe.APIError) and not isinstance(exc, stripe.InvalidRequestError)
@@ -60,6 +65,7 @@ class StripeProvider:
 
     @staticmethod
     def _payment(intent) -> ProviderPayment:
+        intent = _plain(intent)
         error = None
         if intent.get("last_payment_error"):
             error = intent["last_payment_error"].get("message")
@@ -73,6 +79,7 @@ class StripeProvider:
 
     @staticmethod
     def _refund(refund) -> ProviderRefund:
+        refund = _plain(refund)
         status = refund["status"]
         if status in {"requires_action", "pending"}:
             status = "pending"
@@ -133,6 +140,7 @@ class StripeProvider:
             event = stripe.Webhook.construct_event(payload, signature_header, self.webhook_secret)
         except (stripe.SignatureVerificationError, ValueError) as exc:
             raise WebhookVerificationError(str(exc)) from exc
+        event = _plain(event)
         kind = _EVENT_TYPES.get(event["type"], "ignored")
         obj = event["data"]["object"]
         if kind.startswith("payment."):
