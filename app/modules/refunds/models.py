@@ -8,12 +8,12 @@ from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKe
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.models import IdMixin, TimestampMixin
-from app.extensions import db
+from app.extensions import Base
 
 REFUND_STATUSES = ("requested", "rejected", "pending", "succeeded", "failed")
 
 
-class Refund(IdMixin, TimestampMixin, db.Model):
+class Refund(IdMixin, TimestampMixin, Base):
     __tablename__ = "refunds"
     __table_args__ = (
         CheckConstraint(f"status IN {REFUND_STATUSES}", name="status_valid"),

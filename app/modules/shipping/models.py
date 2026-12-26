@@ -18,10 +18,10 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.models import IdMixin, TimestampMixin
-from app.extensions import db
+from app.extensions import Base
 
 
-class ShippingMethod(IdMixin, TimestampMixin, db.Model):
+class ShippingMethod(IdMixin, TimestampMixin, Base):
     __tablename__ = "shipping_methods"
     __table_args__ = (
         CheckConstraint("base_rate >= 0 AND per_item_rate >= 0", name="rates_non_negative"),
@@ -41,7 +41,7 @@ class ShippingMethod(IdMixin, TimestampMixin, db.Model):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
-class Shipment(IdMixin, TimestampMixin, db.Model):
+class Shipment(IdMixin, TimestampMixin, Base):
     __tablename__ = "shipments"
     __table_args__ = (CheckConstraint("status IN ('shipped', 'delivered')", name="status_valid"),)
 
@@ -56,7 +56,7 @@ class Shipment(IdMixin, TimestampMixin, db.Model):
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class TaxRate(IdMixin, TimestampMixin, db.Model):
+class TaxRate(IdMixin, TimestampMixin, Base):
     """Tax rate for a country, or for one region of it. Region '' covers the whole
     country; a region-specific rate wins over the country rate."""
 

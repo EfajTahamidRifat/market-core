@@ -21,11 +21,11 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.common.models import IdMixin, TimestampMixin
-from app.extensions import db
+from app.extensions import Base
 from app.modules.orders.state import ORDER_STATUSES
 
 
-class Order(IdMixin, TimestampMixin, db.Model):
+class Order(IdMixin, TimestampMixin, Base):
     __tablename__ = "orders"
     __table_args__ = (
         CheckConstraint(f"status IN {tuple(ORDER_STATUSES)}", name="status_valid"),
@@ -78,7 +78,7 @@ class Order(IdMixin, TimestampMixin, db.Model):
         return self.grand_total - self.refunded_total
 
 
-class OrderItem(IdMixin, db.Model):
+class OrderItem(IdMixin, Base):
     __tablename__ = "order_items"
     __table_args__ = (
         CheckConstraint("quantity > 0", name="quantity_positive"),
@@ -105,7 +105,7 @@ class OrderItem(IdMixin, db.Model):
     order: Mapped[Order] = relationship(back_populates="items")
 
 
-class OrderStatusChange(IdMixin, db.Model):
+class OrderStatusChange(IdMixin, Base):
     __tablename__ = "order_status_changes"
 
     order_id: Mapped[int] = mapped_column(

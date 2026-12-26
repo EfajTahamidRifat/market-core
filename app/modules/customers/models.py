@@ -8,10 +8,10 @@ from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, St
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.models import IdMixin, TimestampMixin
-from app.extensions import db
+from app.extensions import Base
 
 
-class CustomerProfile(TimestampMixin, db.Model):
+class CustomerProfile(TimestampMixin, Base):
     __tablename__ = "customer_profiles"
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
@@ -21,7 +21,7 @@ class CustomerProfile(TimestampMixin, db.Model):
     marketing_opt_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class Address(IdMixin, TimestampMixin, db.Model):
+class Address(IdMixin, TimestampMixin, Base):
     __tablename__ = "addresses"
     __table_args__ = (
         CheckConstraint("char_length(country) = 2", name="country_iso2"),

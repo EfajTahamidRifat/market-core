@@ -10,10 +10,10 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.models import IdMixin
-from app.extensions import db
+from app.extensions import Base
 
 
-class AuditLog(IdMixin, db.Model):
+class AuditLog(IdMixin, Base):
     __tablename__ = "audit_logs"
     __table_args__ = (Index("ix_audit_logs_entity", "entity_type", "entity_id"),)
 

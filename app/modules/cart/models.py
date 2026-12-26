@@ -17,13 +17,13 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.common.models import IdMixin, TimestampMixin
-from app.extensions import db
+from app.extensions import Base
 
 MAX_LINE_QUANTITY = 99
 MAX_LINES = 50
 
 
-class Cart(IdMixin, TimestampMixin, db.Model):
+class Cart(IdMixin, TimestampMixin, Base):
     __tablename__ = "carts"
     __table_args__ = (
         CheckConstraint(
@@ -39,7 +39,7 @@ class Cart(IdMixin, TimestampMixin, db.Model):
     )
 
 
-class CartItem(IdMixin, db.Model):
+class CartItem(IdMixin, Base):
     __tablename__ = "cart_items"
     __table_args__ = (
         UniqueConstraint("cart_id", "variant_id", name="uq_cart_items_cart_variant"),

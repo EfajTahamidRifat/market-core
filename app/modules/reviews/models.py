@@ -18,10 +18,10 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.models import IdMixin, TimestampMixin
-from app.extensions import db
+from app.extensions import Base
 
 
-class Review(IdMixin, TimestampMixin, db.Model):
+class Review(IdMixin, TimestampMixin, Base):
     __tablename__ = "reviews"
     __table_args__ = (
         UniqueConstraint("product_id", "user_id", name="uq_reviews_product_user"),
@@ -43,7 +43,7 @@ class Review(IdMixin, TimestampMixin, db.Model):
     moderated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class WishlistItem(IdMixin, db.Model):
+class WishlistItem(IdMixin, Base):
     __tablename__ = "wishlist_items"
     __table_args__ = (UniqueConstraint("user_id", "product_id", name="uq_wishlist_user_product"),)
 

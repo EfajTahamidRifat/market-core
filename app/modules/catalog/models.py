@@ -21,12 +21,12 @@ from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.common.models import IdMixin, TimestampMixin
-from app.extensions import db
+from app.extensions import Base
 
 PRODUCT_STATUSES = ("draft", "active", "archived")
 
 
-class Category(IdMixin, TimestampMixin, db.Model):
+class Category(IdMixin, TimestampMixin, Base):
     __tablename__ = "categories"
     __table_args__ = (
         CheckConstraint("parent_id IS NULL OR parent_id <> id", name="not_own_parent"),
@@ -42,7 +42,7 @@ class Category(IdMixin, TimestampMixin, db.Model):
     position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
 
-class Product(IdMixin, TimestampMixin, db.Model):
+class Product(IdMixin, TimestampMixin, Base):
     __tablename__ = "products"
     __table_args__ = (
         CheckConstraint(f"status IN {PRODUCT_STATUSES}", name="status_valid"),
@@ -73,7 +73,7 @@ class Product(IdMixin, TimestampMixin, db.Model):
     images: Mapped[list[ProductImage]] = relationship(order_by="ProductImage.position")
 
 
-class ProductVariant(IdMixin, TimestampMixin, db.Model):
+class ProductVariant(IdMixin, TimestampMixin, Base):
     __tablename__ = "product_variants"
     __table_args__ = (
         CheckConstraint("price >= 0", name="price_non_negative"),
@@ -107,7 +107,7 @@ class ProductVariant(IdMixin, TimestampMixin, db.Model):
     product: Mapped[Product] = relationship(back_populates="variants")
 
 
-class ProductImage(IdMixin, TimestampMixin, db.Model):
+class ProductImage(IdMixin, TimestampMixin, Base):
     __tablename__ = "product_images"
     __table_args__ = (CheckConstraint("width > 0 AND height > 0", name="dimensions_positive"),)
 

@@ -22,12 +22,12 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.models import IdMixin
-from app.extensions import db
+from app.extensions import Base
 
 RESERVATION_STATUSES = ("active", "committed", "released")
 
 
-class InventoryItem(db.Model):
+class InventoryItem(Base):
     __tablename__ = "inventory_items"
     __table_args__ = (
         CheckConstraint("on_hand >= 0", name="on_hand_non_negative"),
@@ -51,7 +51,7 @@ class InventoryItem(db.Model):
         return self.on_hand - self.reserved
 
 
-class InventoryMovement(IdMixin, db.Model):
+class InventoryMovement(IdMixin, Base):
     """Ledger of every stock change. Never updated or deleted."""
 
     __tablename__ = "inventory_movements"
@@ -79,7 +79,7 @@ class InventoryMovement(IdMixin, db.Model):
     )
 
 
-class InventoryReservation(IdMixin, db.Model):
+class InventoryReservation(IdMixin, Base):
     __tablename__ = "inventory_reservations"
     __table_args__ = (
         CheckConstraint("quantity > 0", name="quantity_positive"),

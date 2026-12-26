@@ -10,10 +10,10 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.models import IdMixin
-from app.extensions import db
+from app.extensions import Base
 
 
-class Notification(IdMixin, db.Model):
+class Notification(IdMixin, Base):
     __tablename__ = "notifications"
     __table_args__ = (
         CheckConstraint("status IN ('pending', 'sent', 'failed')", name="status_valid"),

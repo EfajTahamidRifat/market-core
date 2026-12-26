@@ -20,7 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.common.models import IdMixin, TimestampMixin
-from app.extensions import db
+from app.extensions import Base, db
 
 user_roles = Table(
     "user_roles",
@@ -42,20 +42,20 @@ role_permissions = Table(
 )
 
 
-class Permission(IdMixin, db.Model):
+class Permission(IdMixin, Base):
     __tablename__ = "permissions"
     name: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     description: Mapped[str] = mapped_column(String(255), default="", nullable=False)
 
 
-class Role(IdMixin, TimestampMixin, db.Model):
+class Role(IdMixin, TimestampMixin, Base):
     __tablename__ = "roles"
     name: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     description: Mapped[str] = mapped_column(String(255), default="", nullable=False)
     permissions: Mapped[list[Permission]] = relationship(secondary=role_permissions)
 
 
-class User(IdMixin, TimestampMixin, db.Model):
+class User(IdMixin, TimestampMixin, Base):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint("failed_login_count >= 0", name="failed_login_count_non_negative"),
@@ -81,7 +81,7 @@ class User(IdMixin, TimestampMixin, db.Model):
         return {p.name for role in self.roles for p in role.permissions}
 
 
-class AccessToken(IdMixin, db.Model):
+class AccessToken(IdMixin, Base):
     """Opaque bearer token. Only the SHA-256 of the token is stored."""
 
     __tablename__ = "access_tokens"
@@ -97,7 +97,7 @@ class AccessToken(IdMixin, db.Model):
     user: Mapped[User] = relationship(lazy="joined")
 
 
-class OneTimeToken(IdMixin, db.Model):
+class OneTimeToken(IdMixin, Base):
     """Single-use token for email verification and password reset."""
 
     __tablename__ = "one_time_tokens"

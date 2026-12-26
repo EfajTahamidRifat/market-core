@@ -18,12 +18,12 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.models import IdMixin, TimestampMixin
-from app.extensions import db
+from app.extensions import Base
 
 COUPON_KINDS = ("percent", "fixed", "free_shipping")
 
 
-class Campaign(IdMixin, TimestampMixin, db.Model):
+class Campaign(IdMixin, TimestampMixin, Base):
     __tablename__ = "campaigns"
     __table_args__ = (
         CheckConstraint(
@@ -37,7 +37,7 @@ class Campaign(IdMixin, TimestampMixin, db.Model):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
-class Coupon(IdMixin, TimestampMixin, db.Model):
+class Coupon(IdMixin, TimestampMixin, Base):
     __tablename__ = "coupons"
     __table_args__ = (
         CheckConstraint(f"kind IN {COUPON_KINDS}", name="kind_valid"),
@@ -70,7 +70,7 @@ class Coupon(IdMixin, TimestampMixin, db.Model):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
-class CouponRedemption(IdMixin, db.Model):
+class CouponRedemption(IdMixin, Base):
     """One row per order that used a coupon. 'reserved' while the order awaits payment,
     'redeemed' once paid, 'released' if the order was cancelled."""
 

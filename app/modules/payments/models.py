@@ -10,12 +10,12 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.models import IdMixin, TimestampMixin
-from app.extensions import db
+from app.extensions import Base, db
 
 PAYMENT_STATUSES = ("requires_payment", "processing", "succeeded", "failed", "canceled", "review")
 
 
-class Payment(IdMixin, TimestampMixin, db.Model):
+class Payment(IdMixin, TimestampMixin, Base):
     """One provider payment attempt for an order. Card data never touches this system:
     the browser sends it straight to the provider."""
 
@@ -38,7 +38,7 @@ class Payment(IdMixin, TimestampMixin, db.Model):
     succeeded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class PaymentEvent(IdMixin, db.Model):
+class PaymentEvent(IdMixin, Base):
     """Every webhook or reconciliation event, stored once. The unique provider event id
     is what makes duplicate webhooks harmless."""
 
@@ -57,7 +57,7 @@ class PaymentEvent(IdMixin, db.Model):
     )
 
 
-class IdempotencyRecord(IdMixin, db.Model):
+class IdempotencyRecord(IdMixin, Base):
     """Remembers the result of a request sent with an Idempotency-Key header, so a
     repeated checkout returns the first result instead of creating a second order."""
 
