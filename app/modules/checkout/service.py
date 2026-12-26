@@ -154,8 +154,8 @@ def _create_order(user: User, data: dict) -> tuple[Order, Quote]:
     cfg = current_app.config
     order = Order(
         number=orders.new_order_number(), user_id=user.id, email=user.email, status="pending",
-        currency=cfg["STORE_CURRENCY"], subtotal=quote.subtotal, discount_total=0,
-        shipping_total=quote.shipping, tax_total=quote.tax, grand_total=quote.subtotal,
+        currency=cfg["STORE_CURRENCY"], subtotal=quote.subtotal, discount_total=quote.discount,
+        shipping_total=quote.shipping, tax_total=quote.tax, grand_total=quote.total,
         shipping_method_code=quote.shipping_method_code or "",
         shipping_method_name=quote.shipping_method_name or "",
         shipping_address=address.as_snapshot(), tax_rate_bp=quote.tax_rate_bp,
@@ -167,7 +167,6 @@ def _create_order(user: User, data: dict) -> tuple[Order, Quote]:
             variant_name=line.variant.name, sku=line.variant.sku, options=dict(line.variant.options),
             unit_price=line.unit_price, quantity=line.quantity, line_total=line.line_total,
         ))
-    order.grand_total = quote.total
     db.session.add(order)
     db.session.flush()
 
@@ -175,7 +174,6 @@ def _create_order(user: User, data: dict) -> tuple[Order, Quote]:
         discount = promotions.reserve_use(quote.coupon_code, quote.subtotal, user.id, order.id)
         if discount.amount != quote.discount:
             raise Conflict("The coupon value changed. Review your cart.", code="price_changed")
-        order.discount_total = discount.amount
         order.coupon_code = quote.coupon_code
         order.coupon_id = discount.coupon.id if discount.coupon else None
 
