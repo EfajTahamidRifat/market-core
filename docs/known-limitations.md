@@ -25,8 +25,7 @@
 
 ## Operations
 - Deployment, backup and restore steps are written but not yet rehearsed on a server.
-- The Docker image was not built in the development environment (no Docker daemon);
-  CI builds it.
+- The Docker image builds in CI; the full Compose stack has not been started on a server yet.
 - OWASP ZAP baseline workflow exists but has not been run.
 - Load testing covered browsing and carts on a tiny catalog only (`performance-report.md`).
 - Pillow CVE-2026-137940 has no fixed release; mitigated as described in `security-review.md`.
