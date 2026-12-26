@@ -321,3 +321,14 @@ def test_low_stock_listing(client, factory):
     factory.product(stock=50)
     res = client.get("/api/v1/admin/inventory?low_stock=true", headers=staff).json
     assert res["total"] == 1
+
+
+def test_image_upload_never_parses_tiff(client, admin, factory):
+    p = factory.product()
+    res = client.post(
+        f"/api/v1/admin/products/{p.id}/images",
+        headers=admin,
+        data={"file": (io.BytesIO(_png(fmt="TIFF")), "photo.png")},
+        content_type="multipart/form-data",
+    )
+    assert res.status_code == 422

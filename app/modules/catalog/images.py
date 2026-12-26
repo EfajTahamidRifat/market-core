@@ -43,9 +43,12 @@ def public_url(image: ProductImage) -> str:
 
 def _decode(raw: bytes) -> Image.Image:
     try:
-        with Image.open(io.BytesIO(raw)) as probe:
+        # Only the allowed decoders are tried, so other formats (TIFF, PSD, ...) are never
+        # parsed at all.
+        formats = list(ALLOWED_FORMATS)
+        with Image.open(io.BytesIO(raw), formats=formats) as probe:
             probe.verify()
-        image = Image.open(io.BytesIO(raw))
+        image = Image.open(io.BytesIO(raw), formats=formats)
         if image.format not in ALLOWED_FORMATS:
             raise ValidationFailed(
                 "Only JPEG, PNG and WebP images are allowed", code="bad_image_type"
