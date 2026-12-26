@@ -49,3 +49,16 @@ def register_cli(app: Flask) -> None:
         from app.modules.payments.service import reconcile_pending_payments
 
         click.echo(f"Checked {reconcile_pending_payments()} payments and refunds")
+
+    @app.cli.command("export-openapi")
+    @click.argument("path", default="docs/openapi.json")
+    def export_openapi_cmd(path: str) -> None:
+        """Write the OpenAPI document to a file (kept in the repo for review)."""
+        import json
+
+        from app.modules.docs.openapi import build_spec
+
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(build_spec(app), fh, indent=2, sort_keys=False)
+            fh.write("\n")
+        click.echo(f"Wrote {path}")

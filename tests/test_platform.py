@@ -228,3 +228,15 @@ def test_product_listing_has_no_n_plus_one(app, client, factory):
         factory.product()
     large = _count_queries(app, lambda: client.get("/api/v1/products"))
     assert large == small
+
+
+def test_committed_openapi_file_is_up_to_date(app):
+    import json
+    from pathlib import Path
+
+    from app.modules.docs.openapi import build_spec
+
+    committed = json.loads((Path(__file__).parent.parent / "docs" / "openapi.json").read_text())
+    assert committed == json.loads(json.dumps(build_spec(app))), (
+        "Run `flask export-openapi` and commit docs/openapi.json"
+    )
