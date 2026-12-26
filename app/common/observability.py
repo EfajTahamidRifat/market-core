@@ -14,9 +14,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_
 
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9\-]{8,64}$")
 
-HTTP_REQUESTS = Counter(
-    "http_requests_total", "HTTP requests", ["method", "endpoint", "status"]
-)
+HTTP_REQUESTS = Counter("http_requests_total", "HTTP requests", ["method", "endpoint", "status"])
 HTTP_LATENCY = Histogram(
     "http_request_duration_seconds", "HTTP request latency", ["method", "endpoint"]
 )

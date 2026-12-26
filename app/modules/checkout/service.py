@@ -75,13 +75,17 @@ def _claim_idempotency_key(user_id: int, key: str, request_hash: str) -> Idempot
         if existing.status == "completed" and existing.order_id is not None:
             return db.session.get_one(Order, existing.order_id)
         raise Conflict("This checkout is already being processed", code="checkout_in_progress")
-    record = IdempotencyRecord(user_id=user_id, scope="checkout", key=key, request_hash=request_hash)
+    record = IdempotencyRecord(
+        user_id=user_id, scope="checkout", key=key, request_hash=request_hash
+    )
     db.session.add(record)
     try:
         db.session.commit()
     except IntegrityError as exc:
         db.session.rollback()
-        raise Conflict("This checkout is already being processed", code="checkout_in_progress") from exc
+        raise Conflict(
+            "This checkout is already being processed", code="checkout_in_progress"
+        ) from exc
     return record
 
 
@@ -94,7 +98,9 @@ def _forget_key(record_id: int) -> None:
 
 def checkout(user: User, data: dict, idempotency_key: str | None) -> CheckoutResult:
     if not user.email_verified:
-        raise Forbidden("Confirm your email address before placing an order", code="email_unverified")
+        raise Forbidden(
+            "Confirm your email address before placing an order", code="email_unverified"
+        )
     if not idempotency_key or not IDEMPOTENCY_KEY_RE.match(idempotency_key):
         raise ValidationFailed(
             "Send a unique Idempotency-Key header (8-100 letters, digits, - or _)",
@@ -106,7 +112,7 @@ def checkout(user: User, data: dict, idempotency_key: str | None) -> CheckoutRes
     record_id = claimed.id
 
     try:
-        order, quote = _create_order(user, data)
+        order, _quote = _create_order(user, data)
     except Exception:
         db.session.rollback()
         _forget_key(record_id)
@@ -140,33 +146,54 @@ def _create_order(user: User, data: dict) -> tuple[Order, Quote]:
     items = [(i.variant_id, i.quantity) for i in cart.items] if cart else []
     address = get_address(user.id, data["address_id"])
     quote = build_quote(
-        items, user_id=user.id, country=address.country, region=address.region,
-        shipping_method_code=data["shipping_method"], coupon_code=data.get("coupon_code"),
+        items,
+        user_id=user.id,
+        country=address.country,
+        region=address.region,
+        shipping_method_code=data["shipping_method"],
+        coupon_code=data.get("coupon_code"),
     )
     require_sellable(quote)
     expected = data.get("expected_total")
     if expected is not None and expected != quote.total:
         raise Conflict(
             "Prices changed since you last viewed your cart. Review the new total.",
-            code="price_changed", details={"total": quote.total},
+            code="price_changed",
+            details={"total": quote.total},
         )
 
     cfg = current_app.config
     order = Order(
-        number=orders.new_order_number(), user_id=user.id, email=user.email, status="pending",
-        currency=cfg["STORE_CURRENCY"], subtotal=quote.subtotal, discount_total=quote.discount,
-        shipping_total=quote.shipping, tax_total=quote.tax, grand_total=quote.total,
+        number=orders.new_order_number(),
+        user_id=user.id,
+        email=user.email,
+        status="pending",
+        currency=cfg["STORE_CURRENCY"],
+        subtotal=quote.subtotal,
+        discount_total=quote.discount,
+        shipping_total=quote.shipping,
+        tax_total=quote.tax,
+        grand_total=quote.total,
         shipping_method_code=quote.shipping_method_code or "",
         shipping_method_name=quote.shipping_method_name or "",
-        shipping_address=address.as_snapshot(), tax_rate_bp=quote.tax_rate_bp,
+        shipping_address=address.as_snapshot(),
+        tax_rate_bp=quote.tax_rate_bp,
         customer_note=data.get("note") or "",
     )
     for line in quote.lines:
-        order.items.append(OrderItem(
-            product_id=line.product.id, variant_id=line.variant.id, product_name=line.product.name,
-            variant_name=line.variant.name, sku=line.variant.sku, options=dict(line.variant.options),
-            unit_price=line.unit_price, quantity=line.quantity, line_total=line.line_total,
-        ))
+        order.items.append(
+            OrderItem(
+                product_id=line.product.id,
+                variant_id=line.variant.id,
+                product_name=line.product.name,
+                variant_name=line.variant.name,
+                sku=line.variant.sku,
+                options=dict(line.variant.options),
+                unit_price=line.unit_price,
+                quantity=line.quantity,
+                line_total=line.line_total,
+            )
+        )
     db.session.add(order)
     db.session.flush()
 
@@ -180,7 +207,9 @@ def _create_order(user: User, data: dict) -> tuple[Order, Quote]:
     expires = utcnow() + timedelta(minutes=cfg["RESERVATION_TTL_MINUTES"])
     inventory.reserve(order.id, [(line.variant.id, line.quantity) for line in quote.lines], expires)
     db.session.add(
-        OrderStatusChange(order_id=order.id, from_status=None, to_status="pending", note="order created")
+        OrderStatusChange(
+            order_id=order.id, from_status=None, to_status="pending", note="order created"
+        )
     )
     db.session.commit()
     return order, quote
@@ -199,15 +228,17 @@ def expire_stale_orders(limit: int = 100) -> int:
         InventoryReservation.status == "active",
         InventoryReservation.expires_at < now,
     )
-    ids = list(db.session.execute(
-        select(Order.id)
-        .where(
-            Order.status.in_(("pending", "payment_pending")),
-            or_(expired_reservation, Order.created_at < now - ttl * 2),
-        )
-        .order_by(Order.id)
-        .limit(limit)
-    ).scalars())
+    ids = list(
+        db.session.execute(
+            select(Order.id)
+            .where(
+                Order.status.in_(("pending", "payment_pending")),
+                or_(expired_reservation, Order.created_at < now - ttl * 2),
+            )
+            .order_by(Order.id)
+            .limit(limit)
+        ).scalars()
+    )
     cancelled = 0
     for order_id in ids:
         order = db.session.execute(

@@ -12,9 +12,15 @@ from tests.factories import DEFAULT_PASSWORD
 
 
 def _token_from_notification(template: str) -> str:
-    n = db.session.execute(
-        select(Notification).where(Notification.template == template).order_by(Notification.id.desc())
-    ).scalars().first()
+    n = (
+        db.session.execute(
+            select(Notification)
+            .where(Notification.template == template)
+            .order_by(Notification.id.desc())
+        )
+        .scalars()
+        .first()
+    )
     return n.context["link"].split("token=")[1]
 
 
@@ -33,7 +39,8 @@ def test_register_creates_unverified_user_and_queues_email(client, ctx, queued_n
 def test_register_rejects_duplicate_email_case_insensitively(client, factory):
     factory.user(email="taken@example.com")
     res = client.post(
-        "/api/v1/auth/register", json={"email": "TAKEN@example.com", "password": "another password 1"}
+        "/api/v1/auth/register",
+        json={"email": "TAKEN@example.com", "password": "another password 1"},
     )
     assert res.status_code == 409
     assert res.json["error"]["code"] == "email_taken"
@@ -52,7 +59,9 @@ def test_register_rejects_non_json_body(client, ctx):
 
 
 def test_email_verification_flow(client, ctx):
-    client.post("/api/v1/auth/register", json={"email": "v@example.com", "password": "verify me please"})
+    client.post(
+        "/api/v1/auth/register", json={"email": "v@example.com", "password": "verify me please"}
+    )
     token = _token_from_notification("verify_email")
     assert client.post("/api/v1/auth/verify-email", json={"token": token}).status_code == 200
     user = db.session.execute(select(User).where(User.email == "v@example.com")).scalar_one()
@@ -65,7 +74,9 @@ def test_email_verification_flow(client, ctx):
 
 def test_login_success_returns_token_and_me_works(client, factory):
     factory.user(email="me@example.com")
-    res = client.post("/api/v1/auth/login", json={"email": "me@example.com", "password": DEFAULT_PASSWORD})
+    res = client.post(
+        "/api/v1/auth/login", json={"email": "me@example.com", "password": DEFAULT_PASSWORD}
+    )
     assert res.status_code == 200
     token = res.json["access_token"]
     me = client.get("/api/v1/me", headers={"Authorization": f"Bearer {token}"})
@@ -78,8 +89,12 @@ def test_login_success_returns_token_and_me_works(client, factory):
 
 def test_login_wrong_password_and_unknown_email_look_the_same(client, factory):
     factory.user(email="known@example.com")
-    a = client.post("/api/v1/auth/login", json={"email": "known@example.com", "password": "wrong pass 123"})
-    b = client.post("/api/v1/auth/login", json={"email": "nobody@example.com", "password": "wrong pass 123"})
+    a = client.post(
+        "/api/v1/auth/login", json={"email": "known@example.com", "password": "wrong pass 123"}
+    )
+    b = client.post(
+        "/api/v1/auth/login", json={"email": "nobody@example.com", "password": "wrong pass 123"}
+    )
     assert a.status_code == b.status_code == 401
     assert a.json == b.json
 
@@ -87,8 +102,12 @@ def test_login_wrong_password_and_unknown_email_look_the_same(client, factory):
 def test_account_locks_after_repeated_failures(client, factory, app):
     factory.user(email="lock@example.com")
     for _ in range(app.config["MAX_FAILED_LOGINS"]):
-        client.post("/api/v1/auth/login", json={"email": "lock@example.com", "password": "bad password!"})
-    res = client.post("/api/v1/auth/login", json={"email": "lock@example.com", "password": DEFAULT_PASSWORD})
+        client.post(
+            "/api/v1/auth/login", json={"email": "lock@example.com", "password": "bad password!"}
+        )
+    res = client.post(
+        "/api/v1/auth/login", json={"email": "lock@example.com", "password": DEFAULT_PASSWORD}
+    )
     assert res.status_code == 401
     assert res.json["error"]["code"] == "account_locked"
     assert db.session.execute(select(AuditLog).where(AuditLog.action == "user.locked")).scalar_one()
@@ -133,10 +152,14 @@ def test_password_reset_flow_revokes_sessions(client, factory):
     res = client.post("/api/v1/auth/password/forgot", json={"email": "reset@example.com"})
     assert res.status_code == 202
     token = _token_from_notification("password_reset")
-    res = client.post("/api/v1/auth/password/reset", json={"token": token, "new_password": "brand new secret"})
+    res = client.post(
+        "/api/v1/auth/password/reset", json={"token": token, "new_password": "brand new secret"}
+    )
     assert res.status_code == 200
     assert client.get("/api/v1/me", headers=old_headers).status_code == 401
-    ok = client.post("/api/v1/auth/login", json={"email": "reset@example.com", "password": "brand new secret"})
+    ok = client.post(
+        "/api/v1/auth/login", json={"email": "reset@example.com", "password": "brand new secret"}
+    )
     assert ok.status_code == 200
 
 
@@ -150,10 +173,14 @@ def test_expired_reset_token_is_rejected(client, factory):
     factory.user(email="exp@example.com")
     client.post("/api/v1/auth/password/forgot", json={"email": "exp@example.com"})
     token = _token_from_notification("password_reset")
-    row = db.session.execute(select(OneTimeToken).where(OneTimeToken.purpose == "reset_password")).scalar_one()
+    row = db.session.execute(
+        select(OneTimeToken).where(OneTimeToken.purpose == "reset_password")
+    ).scalar_one()
     row.expires_at = utcnow() - timedelta(minutes=1)
     db.session.commit()
-    res = client.post("/api/v1/auth/password/reset", json={"token": token, "new_password": "another secret 9"})
+    res = client.post(
+        "/api/v1/auth/password/reset", json={"token": token, "new_password": "another secret 9"}
+    )
     assert res.status_code == 422
 
 
@@ -162,7 +189,9 @@ def test_new_reset_request_invalidates_old_token(client, factory):
     client.post("/api/v1/auth/password/forgot", json={"email": "two@example.com"})
     first = _token_from_notification("password_reset")
     client.post("/api/v1/auth/password/forgot", json={"email": "two@example.com"})
-    res = client.post("/api/v1/auth/password/reset", json={"token": first, "new_password": "another secret 9"})
+    res = client.post(
+        "/api/v1/auth/password/reset", json={"token": first, "new_password": "another secret 9"}
+    )
     assert res.status_code == 422
 
 
@@ -190,12 +219,15 @@ def test_admin_can_assign_roles_and_it_is_audited(client, factory):
     admin = factory.user(roles=["admin"])
     target = factory.user()
     res = client.put(
-        f"/api/v1/admin/users/{target.id}/roles", json={"roles": ["support"]},
+        f"/api/v1/admin/users/{target.id}/roles",
+        json={"roles": ["support"]},
         headers=factory.headers(admin),
     )
     assert res.status_code == 200
     assert res.json["roles"] == ["support"]
-    entry = db.session.execute(select(AuditLog).where(AuditLog.action == "user.roles_changed")).scalar_one()
+    entry = db.session.execute(
+        select(AuditLog).where(AuditLog.action == "user.roles_changed")
+    ).scalar_one()
     assert entry.actor_id == admin.id
 
 
@@ -210,7 +242,8 @@ def test_admin_cannot_remove_own_admin_role(client, factory):
 def test_support_role_cannot_escalate(client, factory):
     support = factory.user(roles=["support"])
     res = client.put(
-        f"/api/v1/admin/users/{support.id}/roles", json={"roles": ["admin"]},
+        f"/api/v1/admin/users/{support.id}/roles",
+        json={"roles": ["admin"]},
         headers=factory.headers(support),
     )
     assert res.status_code == 403

@@ -48,8 +48,11 @@ class PaymentEventOut(BaseModel):
 
 @bp.post("/payments/webhook")
 @limiter.exempt
-@endpoint("Payment provider webhook (Stripe-Signature header required)", tags=["Payments"],
-          extra_responses={400: "Invalid signature"})
+@endpoint(
+    "Payment provider webhook (Stripe-Signature header required)",
+    tags=["Payments"],
+    extra_responses={400: "Invalid signature"},
+)
 def webhook():
     payload = request.get_data(cache=False)
     if len(payload) > MAX_WEBHOOK_BYTES:
@@ -63,19 +66,30 @@ def webhook():
 
 
 @bp.get("/admin/payments")
-@endpoint("List payments", tags=ADMIN_TAGS, query=PageQuery, response=Page[PaymentOut],
-          auth="payments:read")
+@endpoint(
+    "List payments",
+    tags=ADMIN_TAGS,
+    query=PageQuery,
+    response=Page[PaymentOut],
+    auth="payments:read",
+)
 def list_payments(query: PageQuery):
     rows, total = paginate(select(Payment).order_by(Payment.id.desc()), query.page, query.per_page)
     return Page[PaymentOut](
         items=[PaymentOut.model_validate(p, from_attributes=True) for p in rows],
-        page=query.page, per_page=query.per_page, total=total,
+        page=query.page,
+        per_page=query.per_page,
+        total=total,
     )
 
 
 @bp.get("/admin/orders/<int:order_id>/payments")
-@endpoint("Payments and provider events for an order", tags=ADMIN_TAGS,
-          response=dict, auth="payments:read")
+@endpoint(
+    "Payments and provider events for an order",
+    tags=ADMIN_TAGS,
+    response=dict,
+    auth="payments:read",
+)
 def order_payments(order_id: int):
     get_order(order_id)
     return {
@@ -91,8 +105,12 @@ def order_payments(order_id: int):
 
 
 @bp.post("/admin/payments/reconcile")
-@endpoint("Check open payments and refunds with the provider now", tags=ADMIN_TAGS,
-          response=dict, auth="refunds:write")
+@endpoint(
+    "Check open payments and refunds with the provider now",
+    tags=ADMIN_TAGS,
+    response=dict,
+    auth="refunds:write",
+)
 def reconcile_now():
     from datetime import timedelta
 

@@ -58,13 +58,18 @@ def validate(coupon: Coupon | None, subtotal: int, user_id: int | None) -> Coupo
         raise CouponInvalid("This coupon has expired")
     if coupon.campaign_id is not None:
         campaign = db.session.get(Campaign, coupon.campaign_id)
-        if campaign is None or not campaign.is_active or (
-            campaign.starts_at and campaign.starts_at > now
-        ) or (campaign.ends_at and campaign.ends_at <= now):
+        if (
+            campaign is None
+            or not campaign.is_active
+            or (campaign.starts_at and campaign.starts_at > now)
+            or (campaign.ends_at and campaign.ends_at <= now)
+        ):
             raise CouponInvalid("This promotion is not running")
     if subtotal < coupon.min_subtotal:
-        raise CouponInvalid("Your order does not reach this coupon's minimum amount",
-                            details={"min_subtotal": coupon.min_subtotal})
+        raise CouponInvalid(
+            "Your order does not reach this coupon's minimum amount",
+            details={"min_subtotal": coupon.min_subtotal},
+        )
     if coupon.usage_limit is not None and coupon.times_redeemed >= coupon.usage_limit:
         raise CouponInvalid("This coupon has been fully used")
     if _customer_uses(coupon.id, user_id) >= coupon.per_customer_limit:
@@ -151,7 +156,10 @@ def create_coupon(data: dict) -> Coupon:
     data["code"] = normalize_code(data["code"])
     if find_coupon(data["code"]) is not None:
         raise Conflict("A coupon with this code exists", code="code_taken")
-    if data.get("campaign_id") is not None and db.session.get(Campaign, data["campaign_id"]) is None:
+    if (
+        data.get("campaign_id") is not None
+        and db.session.get(Campaign, data["campaign_id"]) is None
+    ):
         raise NotFound("Campaign not found")
     coupon = Coupon(**data)
     db.session.add(coupon)
@@ -191,6 +199,8 @@ def update_campaign(campaign_id: int, changes: dict) -> Campaign:
     for key, value in changes.items():
         if value is not None or key in {"starts_at", "ends_at"}:
             setattr(campaign, key, value)
-    audit.record("campaign.updated", "campaign", campaign.id, {k: str(v) for k, v in changes.items()})
+    audit.record(
+        "campaign.updated", "campaign", campaign.id, {k: str(v) for k, v in changes.items()}
+    )
     db.session.commit()
     return campaign

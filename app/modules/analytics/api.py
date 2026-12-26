@@ -54,8 +54,13 @@ class AuditOut(BaseModel):
 
 
 @bp.get("/analytics/summary")
-@endpoint("Sales summary for a date range", tags=["Admin: Analytics"], query=RangeQuery,
-          response=dict, auth="analytics:read")
+@endpoint(
+    "Sales summary for a date range",
+    tags=["Admin: Analytics"],
+    query=RangeQuery,
+    response=dict,
+    auth="analytics:read",
+)
 def summary(query: RangeQuery):
     assert query.start and query.end  # noqa: S101
     return {
@@ -69,24 +74,39 @@ def summary(query: RangeQuery):
 
 
 @bp.get("/analytics/daily")
-@endpoint("Orders and revenue per day (UTC)", tags=["Admin: Analytics"], query=RangeQuery,
-          response=list[dict], auth="analytics:read")
+@endpoint(
+    "Orders and revenue per day (UTC)",
+    tags=["Admin: Analytics"],
+    query=RangeQuery,
+    response=list[dict],
+    auth="analytics:read",
+)
 def daily(query: RangeQuery):
     assert query.start and query.end  # noqa: S101
     return service.daily(query.start, query.end)
 
 
 @bp.get("/analytics/top-products")
-@endpoint("Best-selling products by revenue", tags=["Admin: Analytics"], query=RangeQuery,
-          response=list[dict], auth="analytics:read")
+@endpoint(
+    "Best-selling products by revenue",
+    tags=["Admin: Analytics"],
+    query=RangeQuery,
+    response=list[dict],
+    auth="analytics:read",
+)
 def top_products(query: RangeQuery):
     assert query.start and query.end  # noqa: S101
     return service.top_products(query.start, query.end, query.limit)
 
 
 @bp.get("/audit-logs")
-@endpoint("Audit log of staff and security actions", tags=["Admin: Audit"], query=AuditQuery,
-          response=Page[AuditOut], auth="audit:read")
+@endpoint(
+    "Audit log of staff and security actions",
+    tags=["Admin: Audit"],
+    query=AuditQuery,
+    response=Page[AuditOut],
+    auth="audit:read",
+)
 def audit_logs(query: AuditQuery):
     stmt = select(AuditLog).order_by(AuditLog.id.desc())
     if query.action:
@@ -100,5 +120,7 @@ def audit_logs(query: AuditQuery):
     rows, total = paginate(stmt, query.page, query.per_page)
     return Page[AuditOut](
         items=[AuditOut.model_validate(a, from_attributes=True) for a in rows],
-        page=query.page, per_page=query.per_page, total=total,
+        page=query.page,
+        per_page=query.per_page,
+        total=total,
     )

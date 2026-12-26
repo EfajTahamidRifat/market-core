@@ -15,9 +15,7 @@ REDACTED_KEYS = {"password", "password_hash", "token", "secret", "client_secret"
 
 def _redact(data: Any) -> Any:
     if isinstance(data, dict):
-        return {
-            k: ("[redacted]" if k in REDACTED_KEYS else _redact(v)) for k, v in data.items()
-        }
+        return {k: ("[redacted]" if k in REDACTED_KEYS else _redact(v)) for k, v in data.items()}
     if isinstance(data, list):
         return [_redact(v) for v in data]
     return data

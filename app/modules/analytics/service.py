@@ -16,20 +16,19 @@ PAID_STATUSES = ("paid", "processing", "shipped", "delivered", "refund_pending",
 
 
 def summary(start: datetime, end: datetime) -> dict:
-    paid = (
-        select(
-            func.count(Order.id),
-            func.coalesce(func.sum(Order.grand_total), 0),
-            func.coalesce(func.sum(Order.discount_total), 0),
-            func.coalesce(func.sum(Order.tax_total), 0),
-            func.coalesce(func.sum(Order.shipping_total), 0),
-        )
-        .where(Order.paid_at >= start, Order.paid_at < end, Order.status.in_(PAID_STATUSES))
-    )
+    paid = select(
+        func.count(Order.id),
+        func.coalesce(func.sum(Order.grand_total), 0),
+        func.coalesce(func.sum(Order.discount_total), 0),
+        func.coalesce(func.sum(Order.tax_total), 0),
+        func.coalesce(func.sum(Order.shipping_total), 0),
+    ).where(Order.paid_at >= start, Order.paid_at < end, Order.status.in_(PAID_STATUSES))
     count, gross, discounts, tax, shipping = db.session.execute(paid).one()
     refunded = db.session.execute(
         select(func.coalesce(func.sum(Refund.amount), 0)).where(
-            Refund.status == "succeeded", Refund.completed_at >= start, Refund.completed_at < end,
+            Refund.status == "succeeded",
+            Refund.completed_at >= start,
+            Refund.completed_at < end,
             Refund.affects_order.is_(True),
         )
     ).scalar_one()
@@ -54,7 +53,9 @@ def daily(start: datetime, end: datetime) -> list[dict]:
         .group_by(day)
         .order_by(day)
     ).all()
-    return [{"date": d.isoformat(), "orders": int(n), "revenue": int(total)} for d, n, total in rows]
+    return [
+        {"date": d.isoformat(), "orders": int(n), "revenue": int(total)} for d, n, total in rows
+    ]
 
 
 def top_products(start: datetime, end: datetime, limit: int = 10) -> list[dict]:
@@ -79,8 +80,12 @@ def status_counts() -> dict[str, int]:
 
 
 def low_stock_count() -> int:
-    return int(db.session.execute(
-        select(func.count()).select_from(InventoryItem).where(
-            InventoryItem.on_hand - InventoryItem.reserved <= InventoryItem.low_stock_threshold
-        )
-    ).scalar_one())
+    return int(
+        db.session.execute(
+            select(func.count())
+            .select_from(InventoryItem)
+            .where(
+                InventoryItem.on_hand - InventoryItem.reserved <= InventoryItem.low_stock_threshold
+            )
+        ).scalar_one()
+    )

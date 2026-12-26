@@ -55,7 +55,12 @@ class PaymentProvider(Protocol):
     name: str
 
     def create_payment(
-        self, *, amount: int, currency: str, idempotency_key: str, metadata: dict[str, str],
+        self,
+        *,
+        amount: int,
+        currency: str,
+        idempotency_key: str,
+        metadata: dict[str, str],
         receipt_email: str | None,
     ) -> ProviderPayment: ...
 

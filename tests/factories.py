@@ -78,19 +78,34 @@ def category(self, name: str = "Shoes", parent: Category | None = None) -> Categ
 
 
 def product(
-    self, *, name: str = "Trail Runner", price: int = 5000, stock: int = 10, status: str = "active",
-    category: Category | None = None, brand: str = "Acme", description: str = "Light shoe",
+    self,
+    *,
+    name: str = "Trail Runner",
+    price: int = 5000,
+    stock: int = 10,
+    status: str = "active",
+    category: Category | None = None,
+    brand: str = "Acme",
+    description: str = "Light shoe",
     **variant_kw,
 ) -> Product:
     n = self.seq()
     p = Product(
-        name=name, slug=f"product-{n}", status=status, brand=brand, description=description,
+        name=name,
+        slug=f"product-{n}",
+        status=status,
+        brand=brand,
+        description=description,
         category_id=category.id if category else None,
     )
     db.session.add(p)
     db.session.flush()
     v = ProductVariant(
-        product_id=p.id, sku=f"SKU-{n}", name="Default", price=price, options={"size": "M"},
+        product_id=p.id,
+        sku=f"SKU-{n}",
+        name="Default",
+        price=price,
+        options={"size": "M"},
         **variant_kw,
     )
     db.session.add(v)
@@ -106,8 +121,14 @@ def variant_of(self, product: Product) -> ProductVariant:
 
 def address(self, user: User, country: str = "US", region: str = "CA") -> Address:
     a = Address(
-        user_id=user.id, full_name="Ann Buyer", line1="1 Main St", city="Springfield",
-        region=region, postal_code="12345", country=country, is_default=True,
+        user_id=user.id,
+        full_name="Ann Buyer",
+        line1="1 Main St",
+        city="Springfield",
+        region=region,
+        postal_code="12345",
+        country=country,
+        is_default=True,
     )
     db.session.add(a)
     db.session.commit()

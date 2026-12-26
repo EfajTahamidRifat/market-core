@@ -47,8 +47,12 @@ def create_review(user_id: int, product: Product, rating: int, title: str, body:
             "Only customers who received this product can review it", code="not_verified_buyer"
         )
     review = Review(
-        product_id=product.id, user_id=user_id, order_id=order_id, rating=rating,
-        title=title.strip(), body=body.strip(),
+        product_id=product.id,
+        user_id=user_id,
+        order_id=order_id,
+        rating=rating,
+        title=title.strip(),
+        body=body.strip(),
     )
     db.session.add(review)
     try:

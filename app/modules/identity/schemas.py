@@ -61,7 +61,7 @@ class UserOut(BaseModel):
 
 class TokenOut(BaseModel):
     access_token: str
-    token_type: str = "Bearer"
+    token_type: str = "Bearer"  # noqa: S105 - token scheme name, not a secret
     expires_at: datetime
     user: UserOut
 

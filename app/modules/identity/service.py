@@ -96,9 +96,7 @@ def register(email: str, password: str, full_name: str) -> User:
 
 
 def send_verification(user: User) -> None:
-    raw = _issue_one_time_token(
-        user, "verify_email", current_app.config["EMAIL_TOKEN_TTL_MINUTES"]
-    )
+    raw = _issue_one_time_token(user, "verify_email", current_app.config["EMAIL_TOKEN_TTL_MINUTES"])
     queue_email(
         user.email,
         "verify_email",
@@ -137,9 +135,7 @@ def login(email: str, password: str) -> tuple[str, AccessToken]:
         verify_password(None, password)  # same cost as a real check
         raise generic
     if user.locked_until and user.locked_until > now:
-        raise Unauthorized(
-            "Too many failed attempts. Try again later.", code="account_locked"
-        )
+        raise Unauthorized("Too many failed attempts. Try again later.", code="account_locked")
     if not verify_password(user.password_hash, password):
         user.failed_login_count += 1
         if user.failed_login_count >= cfg["MAX_FAILED_LOGINS"]:
@@ -246,9 +242,7 @@ def purge_expired_tokens() -> int:
             or_(AccessToken.expires_at < cutoff, AccessToken.revoked_at < cutoff)
         )
     ).rowcount
-    b = db.session.execute(
-        delete(OneTimeToken).where(OneTimeToken.expires_at < cutoff)
-    ).rowcount
+    b = db.session.execute(delete(OneTimeToken).where(OneTimeToken.expires_at < cutoff)).rowcount
     db.session.commit()
     return int(a or 0) + int(b or 0)
 
@@ -279,9 +273,11 @@ def get_role(name: str) -> Role:
 
 
 def set_user_roles(user: User, role_names: list[str], actor: User) -> User:
-    if user.id == actor.id and "admin" not in role_names and "admin" in {
-        r.name for r in user.roles
-    }:
+    if (
+        user.id == actor.id
+        and "admin" not in role_names
+        and "admin" in {r.name for r in user.roles}
+    ):
         raise BusinessRuleViolation("You cannot remove your own admin role", code="self_demotion")
     before = sorted(r.name for r in user.roles)
     user.roles = [get_role(n) for n in role_names]

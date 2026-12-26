@@ -90,30 +90,48 @@ class TaxRateOut(BaseModel):
 
 
 @bp.get("/shipping-methods")
-@endpoint("Shipping methods available for a country", tags=["Shipping"], query=CountryQuery,
-          response=list[MethodOut])
+@endpoint(
+    "Shipping methods available for a country",
+    tags=["Shipping"],
+    query=CountryQuery,
+    response=list[MethodOut],
+)
 def methods_for_country(query: CountryQuery):
-    return [MethodOut.model_validate(m).model_dump() for m in service.methods_for_country(query.country)]
+    return [
+        MethodOut.model_validate(m).model_dump() for m in service.methods_for_country(query.country)
+    ]
 
 
 @bp.get("/admin/shipping-methods")
-@endpoint("List all shipping methods", tags=ADMIN_TAGS, response=list[MethodOut],
-          auth="shipping:write")
+@endpoint(
+    "List all shipping methods", tags=ADMIN_TAGS, response=list[MethodOut], auth="shipping:write"
+)
 def admin_methods():
     rows = db.session.execute(select(ShippingMethod).order_by(ShippingMethod.code)).scalars()
     return [MethodOut.model_validate(m).model_dump() for m in rows]
 
 
 @bp.post("/admin/shipping-methods")
-@endpoint("Create a shipping method", tags=ADMIN_TAGS, body=MethodIn, response=MethodOut,
-          status=201, auth="shipping:write")
+@endpoint(
+    "Create a shipping method",
+    tags=ADMIN_TAGS,
+    body=MethodIn,
+    response=MethodOut,
+    status=201,
+    auth="shipping:write",
+)
 def admin_create_method(body: MethodIn):
     return MethodOut.model_validate(service.create_method(body.model_dump()))
 
 
 @bp.patch("/admin/shipping-methods/<int:method_id>")
-@endpoint("Update a shipping method", tags=ADMIN_TAGS, body=MethodUpdate, response=MethodOut,
-          auth="shipping:write")
+@endpoint(
+    "Update a shipping method",
+    tags=ADMIN_TAGS,
+    body=MethodUpdate,
+    response=MethodOut,
+    auth="shipping:write",
+)
 def admin_update_method(method_id: int, body: MethodUpdate):
     return MethodOut.model_validate(
         service.update_method(method_id, body.model_dump(exclude_unset=True))
@@ -128,8 +146,13 @@ def admin_tax_rates():
 
 
 @bp.put("/admin/tax-rates")
-@endpoint("Create or update the tax rate for a country or region", tags=ADMIN_TAGS,
-          body=TaxRateIn, response=TaxRateOut, auth="shipping:write")
+@endpoint(
+    "Create or update the tax rate for a country or region",
+    tags=ADMIN_TAGS,
+    body=TaxRateIn,
+    response=TaxRateOut,
+    auth="shipping:write",
+)
 def admin_put_tax_rate(body: TaxRateIn):
     return TaxRateOut.model_validate(service.upsert_tax_rate(body.model_dump()))
 

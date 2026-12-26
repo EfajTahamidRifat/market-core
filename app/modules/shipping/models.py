@@ -43,9 +43,7 @@ class ShippingMethod(IdMixin, TimestampMixin, db.Model):
 
 class Shipment(IdMixin, TimestampMixin, db.Model):
     __tablename__ = "shipments"
-    __table_args__ = (
-        CheckConstraint("status IN ('shipped', 'delivered')", name="status_valid"),
-    )
+    __table_args__ = (CheckConstraint("status IN ('shipped', 'delivered')", name="status_valid"),)
 
     order_id: Mapped[int] = mapped_column(
         ForeignKey("orders.id", ondelete="CASCADE"), index=True, nullable=False

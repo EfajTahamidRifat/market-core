@@ -114,8 +114,12 @@ class CouponCheckOut(BaseModel):
 
 @bp.post("/coupons/check")
 @limiter.limit("30 per minute")
-@endpoint("Check a coupon against a subtotal", tags=["Promotions"], body=CouponCheckIn,
-          response=CouponCheckOut)
+@endpoint(
+    "Check a coupon against a subtotal",
+    tags=["Promotions"],
+    body=CouponCheckIn,
+    response=CouponCheckOut,
+)
 def check_coupon(body: CouponCheckIn):
     user = load_current_user()
     discount = service.quote_discount(body.code, body.subtotal, user.id if user else None)
@@ -126,26 +130,44 @@ def check_coupon(body: CouponCheckIn):
 
 
 @bp.get("/admin/coupons")
-@endpoint("List coupons", tags=ADMIN_TAGS, query=PageQuery, response=Page[CouponOut],
-          auth="promotions:write")
+@endpoint(
+    "List coupons",
+    tags=ADMIN_TAGS,
+    query=PageQuery,
+    response=Page[CouponOut],
+    auth="promotions:write",
+)
 def list_coupons(query: PageQuery):
     rows, total = paginate(select(Coupon).order_by(Coupon.id.desc()), query.page, query.per_page)
     return Page[CouponOut](
-        items=[CouponOut.model_validate(c) for c in rows], page=query.page,
-        per_page=query.per_page, total=total,
+        items=[CouponOut.model_validate(c) for c in rows],
+        page=query.page,
+        per_page=query.per_page,
+        total=total,
     )
 
 
 @bp.post("/admin/coupons")
-@endpoint("Create a coupon", tags=ADMIN_TAGS, body=CouponIn, response=CouponOut, status=201,
-          auth="promotions:write")
+@endpoint(
+    "Create a coupon",
+    tags=ADMIN_TAGS,
+    body=CouponIn,
+    response=CouponOut,
+    status=201,
+    auth="promotions:write",
+)
 def create_coupon(body: CouponIn):
     return CouponOut.model_validate(service.create_coupon(body.model_dump()))
 
 
 @bp.patch("/admin/coupons/<int:coupon_id>")
-@endpoint("Update a coupon", tags=ADMIN_TAGS, body=CouponUpdate, response=CouponOut,
-          auth="promotions:write")
+@endpoint(
+    "Update a coupon",
+    tags=ADMIN_TAGS,
+    body=CouponUpdate,
+    response=CouponOut,
+    auth="promotions:write",
+)
 def update_coupon(coupon_id: int, body: CouponUpdate):
     return CouponOut.model_validate(
         service.update_coupon(coupon_id, body.model_dump(exclude_unset=True))
@@ -162,15 +184,26 @@ def list_campaigns():
 
 
 @bp.post("/admin/campaigns")
-@endpoint("Create a campaign", tags=ADMIN_TAGS, body=CampaignIn, response=CampaignOut,
-          status=201, auth="promotions:write")
+@endpoint(
+    "Create a campaign",
+    tags=ADMIN_TAGS,
+    body=CampaignIn,
+    response=CampaignOut,
+    status=201,
+    auth="promotions:write",
+)
 def create_campaign(body: CampaignIn):
     return CampaignOut.model_validate(service.create_campaign(body.model_dump()))
 
 
 @bp.patch("/admin/campaigns/<int:campaign_id>")
-@endpoint("Update a campaign", tags=ADMIN_TAGS, body=CampaignUpdate, response=CampaignOut,
-          auth="promotions:write")
+@endpoint(
+    "Update a campaign",
+    tags=ADMIN_TAGS,
+    body=CampaignUpdate,
+    response=CampaignOut,
+    auth="promotions:write",
+)
 def update_campaign(campaign_id: int, body: CampaignUpdate):
     return CampaignOut.model_validate(
         service.update_campaign(campaign_id, body.model_dump(exclude_unset=True))

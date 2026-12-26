@@ -74,7 +74,9 @@ def _resolve(create: bool) -> tuple[Cart | None, str | None]:
     return cart, None
 
 
-def render(cart: Cart | None, quote: Quote | None = None, guest_token: str | None = None) -> CartOut:
+def render(
+    cart: Cart | None, quote: Quote | None = None, guest_token: str | None = None
+) -> CartOut:
     items = [(i.variant_id, i.quantity) for i in cart.items] if cart else []
     user = load_current_user()
     quote = quote or build_quote(items, user_id=user.id if user else None)
@@ -82,16 +84,27 @@ def render(cart: Cart | None, quote: Quote | None = None, guest_token: str | Non
         currency=current_app.config["STORE_CURRENCY"],
         items=[
             CartLineOut(
-                variant_id=line.variant.id, product_id=line.product.id,
-                product_slug=line.product.slug, product_name=line.product.name,
-                variant_name=line.variant.name, sku=line.variant.sku, options=line.variant.options,
-                quantity=line.quantity, unit_price=line.unit_price, line_total=line.line_total,
+                variant_id=line.variant.id,
+                product_id=line.product.id,
+                product_slug=line.product.slug,
+                product_name=line.product.name,
+                variant_name=line.variant.name,
+                sku=line.variant.sku,
+                options=line.variant.options,
+                quantity=line.quantity,
+                unit_price=line.unit_price,
+                line_total=line.line_total,
                 available=max(line.available, 0),
             )
             for line in quote.lines
         ],
-        subtotal=quote.subtotal, discount=quote.discount, shipping=quote.shipping, tax=quote.tax,
-        total=quote.total, coupon_code=quote.coupon_code, problems=quote.problems,
+        subtotal=quote.subtotal,
+        discount=quote.discount,
+        shipping=quote.shipping,
+        tax=quote.tax,
+        total=quote.total,
+        coupon_code=quote.coupon_code,
+        problems=quote.problems,
         guest_token=guest_token,
     )
 
@@ -134,8 +147,9 @@ def remove_item(variant_id: int):
 
 
 @bp.post("/merge")
-@endpoint("Move a guest cart into the signed-in customer's cart", tags=TAGS, response=CartOut,
-          auth=USER)
+@endpoint(
+    "Move a guest cart into the signed-in customer's cart", tags=TAGS, response=CartOut, auth=USER
+)
 def merge():
     guest = service.get_guest_cart(request.headers.get("X-Cart-Token"))
     if guest is None:
@@ -144,15 +158,19 @@ def merge():
 
 
 @bp.post("/quote")
-@endpoint("Preview totals with shipping, tax and a coupon", tags=TAGS, body=QuoteIn,
-          response=CartOut)
+@endpoint(
+    "Preview totals with shipping, tax and a coupon", tags=TAGS, body=QuoteIn, response=CartOut
+)
 def quote(body: QuoteIn):
     cart, _ = _resolve(create=False)
     items = [(i.variant_id, i.quantity) for i in cart.items] if cart else []
     user = load_current_user()
     q = build_quote(
-        items, user_id=user.id if user else None,
-        country=body.country.upper() if body.country else None, region=body.region,
-        shipping_method_code=body.shipping_method, coupon_code=body.coupon_code,
+        items,
+        user_id=user.id if user else None,
+        country=body.country.upper() if body.country else None,
+        region=body.region,
+        shipping_method_code=body.shipping_method,
+        coupon_code=body.coupon_code,
     )
     return render(cart, q)

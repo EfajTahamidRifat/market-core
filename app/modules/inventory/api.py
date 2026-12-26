@@ -60,8 +60,12 @@ class MovementOut(BaseModel):
 
 def _stock_out(item: InventoryItem, variant: ProductVariant, product: Product) -> StockOut:
     return StockOut(
-        variant_id=variant.id, sku=variant.sku, product_name=product.name, on_hand=item.on_hand,
-        reserved=item.reserved, available=item.available,
+        variant_id=variant.id,
+        sku=variant.sku,
+        product_name=product.name,
+        on_hand=item.on_hand,
+        reserved=item.reserved,
+        available=item.available,
         low_stock_threshold=item.low_stock_threshold,
     )
 
@@ -74,8 +78,13 @@ def _stock_for(variant_id: int) -> StockOut:
 
 
 @bp.get("/inventory")
-@endpoint("List stock levels", tags=TAGS, query=StockQuery, response=Page[StockOut],
-          auth="inventory:write")
+@endpoint(
+    "List stock levels",
+    tags=TAGS,
+    query=StockQuery,
+    response=Page[StockOut],
+    auth="inventory:write",
+)
 def list_stock(query: StockQuery):
     stmt = (
         select(InventoryItem, ProductVariant, Product)
@@ -92,27 +101,39 @@ def list_stock(query: StockQuery):
         stmt.limit(query.per_page).offset((query.page - 1) * query.per_page)
     ).all()
     return Page[StockOut](
-        items=[_stock_out(i, v, p) for i, v, p in rows], page=query.page,
-        per_page=query.per_page, total=total,
+        items=[_stock_out(i, v, p) for i, v, p in rows],
+        page=query.page,
+        per_page=query.per_page,
+        total=total,
     )
 
 
 @bp.post("/inventory/<int:variant_id>/adjust")
-@endpoint("Adjust stock on hand", tags=TAGS, body=AdjustIn, response=StockOut,
-          auth="inventory:write")
+@endpoint(
+    "Adjust stock on hand", tags=TAGS, body=AdjustIn, response=StockOut, auth="inventory:write"
+)
 def adjust(variant_id: int, body: AdjustIn):
     get_variant(variant_id)
     actor = current_user()
     new_on_hand = service.adjust(variant_id, body.delta, body.reason, body.note, actor.id)
-    audit.record("inventory.adjusted", "variant", variant_id,
-                 {"delta": body.delta, "on_hand": new_on_hand, "reason": body.reason})
+    audit.record(
+        "inventory.adjusted",
+        "variant",
+        variant_id,
+        {"delta": body.delta, "on_hand": new_on_hand, "reason": body.reason},
+    )
     db.session.commit()
     return _stock_for(variant_id)
 
 
 @bp.put("/inventory/<int:variant_id>/threshold")
-@endpoint("Set the low-stock threshold", tags=TAGS, body=ThresholdIn, response=StockOut,
-          auth="inventory:write")
+@endpoint(
+    "Set the low-stock threshold",
+    tags=TAGS,
+    body=ThresholdIn,
+    response=StockOut,
+    auth="inventory:write",
+)
 def set_threshold(variant_id: int, body: ThresholdIn):
     get_variant(variant_id)
     item = service.ensure_item(variant_id)
@@ -122,8 +143,13 @@ def set_threshold(variant_id: int, body: ThresholdIn):
 
 
 @bp.get("/inventory/<int:variant_id>/movements")
-@endpoint("Stock movement history", tags=TAGS, query=PageQuery, response=Page[MovementOut],
-          auth="inventory:write")
+@endpoint(
+    "Stock movement history",
+    tags=TAGS,
+    query=PageQuery,
+    response=Page[MovementOut],
+    auth="inventory:write",
+)
 def movements(variant_id: int, query: PageQuery):
     stmt = (
         select(InventoryMovement)
@@ -133,5 +159,7 @@ def movements(variant_id: int, query: PageQuery):
     rows, total = paginate(stmt, query.page, query.per_page)
     return Page[MovementOut](
         items=[MovementOut.model_validate(m, from_attributes=True) for m in rows],
-        page=query.page, per_page=query.per_page, total=total,
+        page=query.page,
+        per_page=query.per_page,
+        total=total,
     )

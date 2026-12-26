@@ -96,16 +96,25 @@ def _customer_out(user: User, order_count: int = 0) -> CustomerAdminOut:
 
 
 @bp.get("/admin/customers")
-@endpoint("Search customers", tags=ADMIN_TAGS, query=CustomerQuery,
-          response=Page[CustomerAdminOut], auth="customers:read")
+@endpoint(
+    "Search customers",
+    tags=ADMIN_TAGS,
+    query=CustomerQuery,
+    response=Page[CustomerAdminOut],
+    auth="customers:read",
+)
 def admin_list_customers(query: CustomerQuery):
     stmt = select(User).where(User.is_staff.is_(False)).order_by(User.id.desc())
     if query.q:
         like = f"%{query.q.strip().lower()}%"
-        stmt = stmt.where(or_(func.lower(User.email).like(like), func.lower(User.full_name).like(like)))
+        stmt = stmt.where(
+            or_(func.lower(User.email).like(like), func.lower(User.full_name).like(like))
+        )
     rows, total = paginate(stmt, query.page, query.per_page)
     return Page[CustomerAdminOut](
-        items=[_customer_out(u) for u in rows], page=query.page, per_page=query.per_page,
+        items=[_customer_out(u) for u in rows],
+        page=query.page,
+        per_page=query.per_page,
         total=total,
     )
 
@@ -125,14 +134,16 @@ def admin_get_customer(user_id: int):
 
 
 @bp.post("/admin/customers/<int:user_id>/disable")
-@endpoint("Disable a customer account", tags=ADMIN_TAGS, response=CustomerAdminOut,
-          auth="customers:write")
+@endpoint(
+    "Disable a customer account", tags=ADMIN_TAGS, response=CustomerAdminOut, auth="customers:write"
+)
 def admin_disable_customer(user_id: int):
     return _customer_out(service.set_customer_active(user_id, False))
 
 
 @bp.post("/admin/customers/<int:user_id>/enable")
-@endpoint("Enable a customer account", tags=ADMIN_TAGS, response=CustomerAdminOut,
-          auth="customers:write")
+@endpoint(
+    "Enable a customer account", tags=ADMIN_TAGS, response=CustomerAdminOut, auth="customers:write"
+)
 def admin_enable_customer(user_id: int):
     return _customer_out(service.set_customer_active(user_id, True))

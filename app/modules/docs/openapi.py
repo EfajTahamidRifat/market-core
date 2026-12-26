@@ -47,10 +47,15 @@ def _query_params(model: type[BaseModel]) -> list[dict]:
     params = []
     for name, field in model.model_fields.items():
         schema = TypeAdapter(field.annotation).json_schema() if field.annotation else {}
-        params.append({
-            "name": name, "in": "query", "required": field.is_required(), "schema": schema,
-            **({"description": field.description} if field.description else {}),
-        })
+        params.append(
+            {
+                "name": name,
+                "in": "query",
+                "required": field.is_required(),
+                "schema": schema,
+                **({"description": field.description} if field.description else {}),
+            }
+        )
     return params
 
 
@@ -69,8 +74,12 @@ def build_spec(app: Flask) -> dict:
                 "tags": meta.tags,
                 "operationId": f"{rule.endpoint}_{method.lower()}",
                 "parameters": [
-                    {"name": m.group("name"), "in": "path", "required": True,
-                     "schema": {"type": "integer" if m.group("conv") == "int" else "string"}}
+                    {
+                        "name": m.group("name"),
+                        "in": "path",
+                        "required": True,
+                        "schema": {"type": "integer" if m.group("conv") == "int" else "string"},
+                    }
                     for m in _PARAM.finditer(rule.rule)
                 ],
                 "responses": {},
@@ -83,16 +92,31 @@ def build_spec(app: Flask) -> dict:
                     "content": {"application/json": {"schema": _schema(meta.body, defs)}},
                 }
             if meta.multipart:
-                op["requestBody"] = {"required": True, "content": {"multipart/form-data": {
-                    "schema": {"type": "object", "properties": {
-                        k: ({"type": "string", "format": "binary"} if v == "binary" else {"type": v})
-                        for k, v in meta.multipart.items()
-                    }}}}}
+                op["requestBody"] = {
+                    "required": True,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    k: (
+                                        {"type": "string", "format": "binary"}
+                                        if v == "binary"
+                                        else {"type": v}
+                                    )
+                                    for k, v in meta.multipart.items()
+                                },
+                            }
+                        }
+                    },
+                }
             ok: dict[str, Any] = {"description": "Success"}
             if meta.response is not None and meta.status != 204:
                 ok["content"] = {"application/json": {"schema": _schema(meta.response, defs)}}
             op["responses"][str(meta.status)] = ok
-            error_ref = {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}
+            error_ref = {
+                "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+            }
             if meta.body or meta.query:
                 op["responses"]["422"] = {"description": "Validation error", **error_ref}
             if meta.auth is not None:
@@ -100,7 +124,8 @@ def build_spec(app: Flask) -> dict:
                 op["responses"]["401"] = {"description": "Not signed in", **error_ref}
                 if meta.auth != "user":
                     op["responses"]["403"] = {
-                        "description": f"Requires permission {meta.auth}", **error_ref
+                        "description": f"Requires permission {meta.auth}",
+                        **error_ref,
                     }
                     op["x-required-permission"] = meta.auth
             for code, text in meta.extra_responses.items():
@@ -121,5 +146,3 @@ def build_spec(app: Flask) -> dict:
             "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}},
         },
     }
-
-

@@ -45,16 +45,20 @@ def _succeeded_payment(order_id: int) -> Payment:
 
 
 def _open_refund_exists(order_id: int) -> bool:
-    return db.session.execute(
-        select(Refund.id).where(Refund.order_id == order_id, Refund.status.in_(OPEN)).limit(1)
-    ).first() is not None
+    return (
+        db.session.execute(
+            select(Refund.id).where(Refund.order_id == order_id, Refund.status.in_(OPEN)).limit(1)
+        ).first()
+        is not None
+    )
 
 
 def _check_amount(order: Order, amount: int) -> None:
     if amount <= 0 or amount > order.refundable_amount:
         raise BusinessRuleViolation(
             "Refund amount must be between 1 and the amount still refundable",
-            code="invalid_refund_amount", details={"refundable": order.refundable_amount},
+            code="invalid_refund_amount",
+            details={"refundable": order.refundable_amount},
         )
 
 
@@ -74,8 +78,11 @@ def request_refund(user_id: int, number: str, reason: str, amount: int | None) -
     amount = order.refundable_amount if amount is None else amount
     _check_amount(order, amount)
     refund = Refund(
-        order_id=order.id, payment_id=_succeeded_payment(order.id).id, amount=amount,
-        reason=reason, requested_by=user_id,
+        order_id=order.id,
+        payment_id=_succeeded_payment(order.id).id,
+        amount=amount,
+        reason=reason,
+        requested_by=user_id,
     )
     db.session.add(refund)
     order.status_before_refund = order.status
@@ -118,10 +125,16 @@ def reject(refund_id: int, actor_id: int, note: str) -> Refund:
     refund.decided_by = actor_id
     refund.decision_note = note
     _leave_refund_pending(order, actor_id, "refund rejected")
-    queue_email(order.email, "refund_rejected", {
-        "order_number": order.number, "name": order.shipping_address.get("full_name", ""),
-        "note": note,
-    }, user_id=order.user_id)
+    queue_email(
+        order.email,
+        "refund_rejected",
+        {
+            "order_number": order.number,
+            "name": order.shipping_address.get("full_name", ""),
+            "note": note,
+        },
+        user_id=order.user_id,
+    )
     audit.record("refund.rejected", "refund", refund.id, {"note": note})
     db.session.commit()
     return refund
@@ -138,8 +151,13 @@ def issue(order_id: int, amount: int, reason: str, restock: bool, actor_id: int)
     if restock and amount != order.refundable_amount:
         raise BusinessRuleViolation("Restocking is only allowed for a full refund")
     refund = Refund(
-        order_id=order.id, payment_id=_succeeded_payment(order.id).id, amount=amount,
-        reason=reason, status="pending", restock=restock, requested_by=actor_id,
+        order_id=order.id,
+        payment_id=_succeeded_payment(order.id).id,
+        amount=amount,
+        reason=reason,
+        status="pending",
+        restock=restock,
+        requested_by=actor_id,
         decided_by=actor_id,
     )
     db.session.add(refund)
@@ -155,7 +173,11 @@ def create_system_refund(
     """Refund created by the system (late or duplicate payment). Caller commits, then
     the payment service executes it."""
     refund = Refund(
-        order_id=order.id, payment_id=payment.id, amount=amount, reason=reason, status="pending",
+        order_id=order.id,
+        payment_id=payment.id,
+        amount=amount,
+        reason=reason,
+        status="pending",
         affects_order=affects_order,
     )
     db.session.add(refund)
@@ -219,7 +241,8 @@ def _complete(order: Order, refund: Refund) -> None:
     order.refunded_total += refund.amount
     if refund.restock:
         inventory.restock_returned(
-            order.id, [(i.variant_id, i.quantity) for i in order.items if i.variant_id],
+            order.id,
+            [(i.variant_id, i.quantity) for i in order.items if i.variant_id],
             refund.decided_by,
         )
     if order.status == "cancelled":
@@ -228,10 +251,16 @@ def _complete(order: Order, refund: Refund) -> None:
         orders.transition(order, "refunded", note="fully refunded")
     else:
         _leave_refund_pending(order, None, "partial refund completed")
-    queue_email(order.email, "refund_issued", {
-        "order_number": order.number, "name": order.shipping_address.get("full_name", ""),
-        "amount": format_amount(refund.amount, order.currency),
-    }, user_id=order.user_id)
+    queue_email(
+        order.email,
+        "refund_issued",
+        {
+            "order_number": order.number,
+            "name": order.shipping_address.get("full_name", ""),
+            "amount": format_amount(refund.amount, order.currency),
+        },
+        user_id=order.user_id,
+    )
     audit.record("refund.succeeded", "refund", refund.id, {"amount": refund.amount})
 
 
@@ -248,16 +277,26 @@ def apply_provider_refund_event(event: WebhookEvent) -> str:
     ).scalar_one_or_none()
     if refund is None:
         return "unknown_refund"
-    _apply(refund.id, ProviderRefund(id=event.refund_id or "", status=event.status or "pending",
-                                     amount=event.amount or refund.amount))
+    _apply(
+        refund.id,
+        ProviderRefund(
+            id=event.refund_id or "",
+            status=event.status or "pending",
+            amount=event.amount or refund.amount,
+        ),
+    )
     return f"refund_{db.session.get_one(Refund, refund.id).status}"
 
 
 def reconcile_pending_refunds(older_than: timedelta = timedelta(minutes=10)) -> int:
     cutoff = utcnow() - older_than
-    ids = list(db.session.execute(
-        select(Refund.id).where(Refund.status == "pending", Refund.updated_at < cutoff).limit(100)
-    ).scalars())
+    ids = list(
+        db.session.execute(
+            select(Refund.id)
+            .where(Refund.status == "pending", Refund.updated_at < cutoff)
+            .limit(100)
+        ).scalars()
+    )
     provider = get_provider()
     for refund_id in ids:
         refund = db.session.get_one(Refund, refund_id)

@@ -29,8 +29,13 @@ def shop(factory):
     factory.shipping_method("standard", base_rate=500)
     factory.tax_rate("US", rate_bp=1000)
     product = factory.product(price=5000, stock=3)
-    return {"user": user, "headers": headers, "address": address, "product": product,
-            "variant": product.variants[0]}
+    return {
+        "user": user,
+        "headers": headers,
+        "address": address,
+        "product": product,
+        "variant": product.variants[0],
+    }
 
 
 def _stock(variant_id):
@@ -40,9 +45,13 @@ def _stock(variant_id):
 
 def _payment_for(number):
     db.session.expire_all()
-    return db.session.execute(
-        select(Payment).join(Order, Order.id == Payment.order_id).where(Order.number == number)
-    ).scalars().first()
+    return (
+        db.session.execute(
+            select(Payment).join(Order, Order.id == Payment.order_id).where(Order.number == number)
+        )
+        .scalars()
+        .first()
+    )
 
 
 def _order(number):
@@ -170,15 +179,20 @@ def test_idempotency_key_reused_for_different_request(client, shop, factory):
     add_to_cart(client, shop["headers"], shop["variant"].id, 1)
     checkout(client, shop["headers"], shop["address"].id, key="checkout-key-456")
     factory.shipping_method("express", base_rate=1500)
-    res = checkout(client, shop["headers"], shop["address"].id, method="express", key="checkout-key-456")
+    res = checkout(
+        client, shop["headers"], shop["address"].id, method="express", key="checkout-key-456"
+    )
     assert res.status_code == 422
     assert res.json["error"]["code"] == "idempotency_key_reused"
 
 
 def test_checkout_requires_idempotency_key(client, shop):
     add_to_cart(client, shop["headers"], shop["variant"].id, 1)
-    res = client.post("/api/v1/checkout", json={"address_id": shop["address"].id,
-                      "shipping_method": "standard"}, headers=shop["headers"])
+    res = client.post(
+        "/api/v1/checkout",
+        json={"address_id": shop["address"].id, "shipping_method": "standard"},
+        headers=shop["headers"],
+    )
     assert res.status_code == 422
     assert res.json["error"]["code"] == "idempotency_key_required"
 
@@ -283,7 +297,10 @@ def test_expired_reservation_cancels_order_and_releases_stock(client, shop, app)
     order = _order(number)
     assert order.status == "cancelled"
     assert _stock(shop["variant"].id).reserved == 0
-    assert get_provider().retrieve_payment(_payment_for(number).provider_payment_id).status == "canceled"
+    assert (
+        get_provider().retrieve_payment(_payment_for(number).provider_payment_id).status
+        == "canceled"
+    )
 
 
 def test_expiry_honours_payment_that_succeeded_without_webhook(client, shop):
@@ -353,8 +370,10 @@ def test_reconciliation_finds_success_when_webhook_never_arrives(client, shop):
 def test_failed_payment_keeps_order_open_for_retry(client, shop):
     number = _place(client, shop)["order"]["number"]
     payment = _payment_for(number)
-    res = send_webhook(client, payment_event(payment.provider_payment_id, kind="payment.failed",
-                                             error="Card declined"))
+    res = send_webhook(
+        client,
+        payment_event(payment.provider_payment_id, kind="payment.failed", error="Card declined"),
+    )
     assert res.json["outcome"] == "failed"
     assert _order(number).status == "payment_pending"
     status = client.get(f"/api/v1/orders/{number}/payment", headers=shop["headers"]).json
@@ -404,7 +423,8 @@ def test_two_customers_buying_the_last_unit(app, factory):
             barrier.wait()
             try:
                 checkout_service.checkout(
-                    user, {"address_id": address_id, "shipping_method": "standard"},
+                    user,
+                    {"address_id": address_id, "shipping_method": "standard"},
                     f"race-key-{user_id}-abcdef",
                 )
                 results.append("ok")
@@ -448,8 +468,13 @@ def test_coupon_usage_limit_holds_under_concurrency(app, factory):
             barrier.wait()
             try:
                 checkout_service.checkout(
-                    user, {"address_id": address_id, "shipping_method": "standard",
-                           "coupon_code": "LIMITED"}, f"coupon-key-{user_id}-abcdef",
+                    user,
+                    {
+                        "address_id": address_id,
+                        "shipping_method": "standard",
+                        "coupon_code": "LIMITED",
+                    },
+                    f"coupon-key-{user_id}-abcdef",
                 )
                 results.append("ok")
             except Exception as exc:
@@ -474,11 +499,23 @@ def test_duplicate_payment_for_paid_order_is_refunded(client, shop, app):
     payment = _payment_for(number)
     send_webhook(client, payment_event(payment.provider_payment_id, amount=payment.amount))
     provider = get_provider()
-    extra = provider.create_payment(amount=payment.amount, currency="usd",
-                                    idempotency_key="extra-attempt", metadata={}, receipt_email=None)
-    db.session.add(PaymentModel(order_id=payment.order_id, provider="fake",
-                                provider_payment_id=extra.id, amount=payment.amount,
-                                currency="usd", idempotency_key="extra-attempt"))
+    extra = provider.create_payment(
+        amount=payment.amount,
+        currency="usd",
+        idempotency_key="extra-attempt",
+        metadata={},
+        receipt_email=None,
+    )
+    db.session.add(
+        PaymentModel(
+            order_id=payment.order_id,
+            provider="fake",
+            provider_payment_id=extra.id,
+            amount=payment.amount,
+            currency="usd",
+            idempotency_key="extra-attempt",
+        )
+    )
     db.session.commit()
     provider.mark(extra.id, "succeeded")
     res = send_webhook(client, payment_event(extra.id, amount=payment.amount))

@@ -82,7 +82,11 @@ def build_lines(items: list[tuple[int, int]]) -> tuple[list[QuoteLine], list[dic
             problems.append({"variant_id": variant_id, "problem": "unavailable"})
         elif line.available < quantity:
             problems.append(
-                {"variant_id": variant_id, "problem": "insufficient_stock", "available": line.available}
+                {
+                    "variant_id": variant_id,
+                    "problem": "insufficient_stock",
+                    "available": line.available,
+                }
             )
         lines.append(line)
     return lines, problems
@@ -109,8 +113,10 @@ def build_quote(
         method = shipping.get_method_for(shipping_method_code, country)
         quote.shipping_method_code = method.code
         quote.shipping_method_name = method.name
-        quote.shipping = 0 if discount.free_shipping else shipping.shipping_cost(
-            method, subtotal - quote.discount, quote.item_count
+        quote.shipping = (
+            0
+            if discount.free_shipping
+            else shipping.shipping_cost(method, subtotal - quote.discount, quote.item_count)
         )
     if country:
         tax = shipping.calculate_tax(country, region, subtotal - quote.discount, quote.shipping)
@@ -123,6 +129,7 @@ def require_sellable(quote: Quote) -> None:
         raise BusinessRuleViolation("Your cart is empty", code="cart_empty")
     if quote.problems:
         raise BusinessRuleViolation(
-            "Some items in your cart are unavailable", code="cart_has_problems",
+            "Some items in your cart are unavailable",
+            code="cart_has_problems",
             details=quote.problems,
         )

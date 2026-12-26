@@ -16,9 +16,7 @@ from app.extensions import db
 class Notification(IdMixin, db.Model):
     __tablename__ = "notifications"
     __table_args__ = (
-        CheckConstraint(
-            "status IN ('pending', 'sent', 'failed')", name="status_valid"
-        ),
+        CheckConstraint("status IN ('pending', 'sent', 'failed')", name="status_valid"),
         CheckConstraint("attempts >= 0", name="attempts_non_negative"),
     )
 

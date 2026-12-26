@@ -20,8 +20,9 @@ def admin(factory):
 
 
 def _create_product(client, admin, **kw):
-    res = client.post("/api/v1/admin/products", headers=admin,
-                      json={"name": kw.pop("name", "Rain Jacket"), **kw})
+    res = client.post(
+        "/api/v1/admin/products", headers=admin, json={"name": kw.pop("name", "Rain Jacket"), **kw}
+    )
     assert res.status_code == 201, res.json
     return res.json
 
@@ -29,14 +30,19 @@ def _create_product(client, admin, **kw):
 def test_create_product_variant_and_publish(client, admin):
     product = _create_product(client, admin, status="active")
     assert product["status"] == "draft"  # always created as draft
-    res = client.patch(f"/api/v1/admin/products/{product['id']}", headers=admin,
-                       json={"status": "active"})
+    res = client.patch(
+        f"/api/v1/admin/products/{product['id']}", headers=admin, json={"status": "active"}
+    )
     assert res.status_code == 422 and res.json["error"]["code"] == "no_active_variant"
-    res = client.post(f"/api/v1/admin/products/{product['id']}/variants", headers=admin,
-                      json={"sku": "RJ-M", "price": 8900, "options": {"size": "M"}})
+    res = client.post(
+        f"/api/v1/admin/products/{product['id']}/variants",
+        headers=admin,
+        json={"sku": "RJ-M", "price": 8900, "options": {"size": "M"}},
+    )
     assert res.status_code == 201
-    res = client.patch(f"/api/v1/admin/products/{product['id']}", headers=admin,
-                       json={"status": "active"})
+    res = client.patch(
+        f"/api/v1/admin/products/{product['id']}", headers=admin, json={"status": "active"}
+    )
     assert res.status_code == 200
     public = client.get(f"/api/v1/products/{product['slug']}")
     assert public.status_code == 200
@@ -46,20 +52,32 @@ def test_create_product_variant_and_publish(client, admin):
 
 def test_duplicate_sku_is_conflict(client, admin):
     p = _create_product(client, admin)
-    client.post(f"/api/v1/admin/products/{p['id']}/variants", headers=admin,
-                json={"sku": "DUP-1", "price": 100})
-    res = client.post(f"/api/v1/admin/products/{p['id']}/variants", headers=admin,
-                      json={"sku": "DUP-1", "price": 100})
+    client.post(
+        f"/api/v1/admin/products/{p['id']}/variants",
+        headers=admin,
+        json={"sku": "DUP-1", "price": 100},
+    )
+    res = client.post(
+        f"/api/v1/admin/products/{p['id']}/variants",
+        headers=admin,
+        json={"sku": "DUP-1", "price": 100},
+    )
     assert res.status_code == 409
 
 
 def test_variant_price_rules(client, admin):
     p = _create_product(client, admin)
-    res = client.post(f"/api/v1/admin/products/{p['id']}/variants", headers=admin,
-                      json={"sku": "BAD-1", "price": 1000, "sale_price": 1500})
+    res = client.post(
+        f"/api/v1/admin/products/{p['id']}/variants",
+        headers=admin,
+        json={"sku": "BAD-1", "price": 1000, "sale_price": 1500},
+    )
     assert res.status_code == 422
-    res = client.post(f"/api/v1/admin/products/{p['id']}/variants", headers=admin,
-                      json={"sku": "NEG-1", "price": -1})
+    res = client.post(
+        f"/api/v1/admin/products/{p['id']}/variants",
+        headers=admin,
+        json={"sku": "NEG-1", "price": -1},
+    )
     assert res.status_code == 422
 
 
@@ -92,8 +110,12 @@ def test_sale_price_applies_only_inside_window(client, factory):
 
     from app.common.time import utcnow
 
-    p = factory.product(price=5000, sale_price=4000, sale_starts_at=utcnow() - timedelta(days=1),
-                        sale_ends_at=utcnow() + timedelta(days=1))
+    p = factory.product(
+        price=5000,
+        sale_price=4000,
+        sale_starts_at=utcnow() - timedelta(days=1),
+        sale_ends_at=utcnow() + timedelta(days=1),
+    )
     v = client.get(f"/api/v1/products/{p.slug}").json["variants"][0]
     assert v["unit_price"] == 4000 and v["on_sale"] is True
     q = factory.product(price=5000, sale_price=4000, sale_starts_at=utcnow() + timedelta(days=1))
@@ -115,10 +137,12 @@ def test_search_input_is_parameterized(client, factory):
 
 def test_category_cycle_is_refused(client, admin):
     a = client.post("/api/v1/admin/categories", headers=admin, json={"name": "A"}).json
-    b = client.post("/api/v1/admin/categories", headers=admin,
-                    json={"name": "B", "parent_id": a["id"]}).json
-    res = client.patch(f"/api/v1/admin/categories/{a['id']}", headers=admin,
-                       json={"parent_id": b["id"]})
+    b = client.post(
+        "/api/v1/admin/categories", headers=admin, json={"name": "B", "parent_id": a["id"]}
+    ).json
+    res = client.patch(
+        f"/api/v1/admin/categories/{a['id']}", headers=admin, json={"parent_id": b["id"]}
+    )
     assert res.status_code == 422 and res.json["error"]["code"] == "category_cycle"
 
 
@@ -144,9 +168,12 @@ def _png(width=10, height=10, fmt="PNG") -> bytes:
 
 def test_image_upload_accepts_real_images(client, admin, factory, app):
     p = factory.product()
-    res = client.post(f"/api/v1/admin/products/{p.id}/images", headers=admin,
-                      data={"file": (io.BytesIO(_png()), "photo.png"), "alt_text": "Red"},
-                      content_type="multipart/form-data")
+    res = client.post(
+        f"/api/v1/admin/products/{p.id}/images",
+        headers=admin,
+        data={"file": (io.BytesIO(_png()), "photo.png"), "alt_text": "Red"},
+        content_type="multipart/form-data",
+    )
     assert res.status_code == 201, res.json
     assert res.json["url"].startswith("/media/products/") and res.json["url"].endswith(".png")
     assert "photo" not in res.json["url"]
@@ -155,29 +182,40 @@ def test_image_upload_accepts_real_images(client, admin, factory, app):
 
 def test_image_upload_rejects_non_images(client, admin, factory):
     p = factory.product()
-    for payload, name in [(b"<?php system($_GET['c']); ?>", "shell.php"),
-                          (b"GIF89a" + b"\x00" * 20, "x.png"),
-                          (b"%PDF-1.4", "doc.png")]:
-        res = client.post(f"/api/v1/admin/products/{p.id}/images", headers=admin,
-                          data={"file": (io.BytesIO(payload), name)},
-                          content_type="multipart/form-data")
+    for payload, name in [
+        (b"<?php system($_GET['c']); ?>", "shell.php"),
+        (b"GIF89a" + b"\x00" * 20, "x.png"),
+        (b"%PDF-1.4", "doc.png"),
+    ]:
+        res = client.post(
+            f"/api/v1/admin/products/{p.id}/images",
+            headers=admin,
+            data={"file": (io.BytesIO(payload), name)},
+            content_type="multipart/form-data",
+        )
         assert res.status_code == 422, name
 
 
 def test_image_upload_rejects_disallowed_format(client, admin, factory):
     p = factory.product()
-    res = client.post(f"/api/v1/admin/products/{p.id}/images", headers=admin,
-                      data={"file": (io.BytesIO(_png(fmt="GIF")), "a.gif")},
-                      content_type="multipart/form-data")
+    res = client.post(
+        f"/api/v1/admin/products/{p.id}/images",
+        headers=admin,
+        data={"file": (io.BytesIO(_png(fmt="GIF")), "a.gif")},
+        content_type="multipart/form-data",
+    )
     assert res.status_code == 422
 
 
 def test_image_upload_rejects_oversized_file(client, admin, factory, app, monkeypatch):
     p = factory.product()
     monkeypatch.setitem(app.config, "MAX_UPLOAD_BYTES", 100)
-    res = client.post(f"/api/v1/admin/products/{p.id}/images", headers=admin,
-                      data={"file": (io.BytesIO(_png(200, 200)), "big.png")},
-                      content_type="multipart/form-data")
+    res = client.post(
+        f"/api/v1/admin/products/{p.id}/images",
+        headers=admin,
+        data={"file": (io.BytesIO(_png(200, 200)), "big.png")},
+        content_type="multipart/form-data",
+    )
     assert res.status_code == 422
     assert res.json["error"]["code"] == "image_too_large"
 
@@ -188,7 +226,10 @@ def test_media_path_traversal_is_blocked(client, ctx):
 
 def test_customer_cannot_manage_catalog(client, factory):
     headers = factory.headers(factory.user())
-    assert client.post("/api/v1/admin/products", headers=headers, json={"name": "X"}).status_code == 403
+    assert (
+        client.post("/api/v1/admin/products", headers=headers, json={"name": "X"}).status_code
+        == 403
+    )
 
 
 def test_catalog_changes_are_audited(client, admin):
@@ -202,8 +243,11 @@ def test_stock_adjustment_and_history(client, factory):
     staff = factory.headers(factory.user(roles=["catalog_manager"]))
     p = factory.product(stock=5)
     vid = p.variants[0].id
-    res = client.post(f"/api/v1/admin/inventory/{vid}/adjust", headers=staff,
-                      json={"delta": 7, "reason": "restock", "note": "New delivery"})
+    res = client.post(
+        f"/api/v1/admin/inventory/{vid}/adjust",
+        headers=staff,
+        json={"delta": 7, "reason": "restock", "note": "New delivery"},
+    )
     assert res.status_code == 200 and res.json["on_hand"] == 12
     hist = client.get(f"/api/v1/admin/inventory/{vid}/movements", headers=staff).json
     assert hist["items"][0]["delta_on_hand"] == 7
@@ -228,9 +272,17 @@ def _dummy_order(factory) -> int:
     from app.modules.orders.models import Order
 
     user = factory.user()
-    order = Order(number=f"MC-T{factory.seq()}", user_id=user.id, email=user.email,
-                  currency="usd", subtotal=0, grand_total=0, shipping_method_code="x",
-                  shipping_method_name="x", shipping_address={})
+    order = Order(
+        number=f"MC-T{factory.seq()}",
+        user_id=user.id,
+        email=user.email,
+        currency="usd",
+        subtotal=0,
+        grand_total=0,
+        shipping_method_code="x",
+        shipping_method_name="x",
+        shipping_address={},
+    )
     db.session.add(order)
     db.session.commit()
     return order.id
@@ -254,7 +306,11 @@ def test_reserve_release_and_commit_keep_ledger_balanced(ctx, factory):
     db.session.expire_all()
     item = db.session.get(InventoryItem, vid)
     assert (item.on_hand, item.reserved) == (7, 0)
-    moves = db.session.execute(select(InventoryMovement).where(InventoryMovement.variant_id == vid)).scalars().all()
+    moves = (
+        db.session.execute(select(InventoryMovement).where(InventoryMovement.variant_id == vid))
+        .scalars()
+        .all()
+    )
     assert sum(m.delta_reserved for m in moves) == 0
     assert sum(m.delta_on_hand for m in moves) == -3
 

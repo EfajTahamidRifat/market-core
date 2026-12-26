@@ -64,7 +64,9 @@ def set_quantity(cart: Cart, variant_id: int, quantity: int, *, add: bool = Fals
             return cart
         if len(cart.items) >= MAX_LINES:
             raise BusinessRuleViolation(f"A cart can hold at most {MAX_LINES} different items")
-        cart.items.append(CartItem(variant_id=variant_id, quantity=min(quantity, MAX_LINE_QUANTITY)))
+        cart.items.append(
+            CartItem(variant_id=variant_id, quantity=min(quantity, MAX_LINE_QUANTITY))
+        )
     else:
         new_qty = line.quantity + quantity if add else quantity
         if new_qty <= 0:

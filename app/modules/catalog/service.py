@@ -100,9 +100,15 @@ def delete_category(category_id: int) -> None:
 
 
 def category_tree() -> list[dict]:
-    rows = db.session.execute(
-        select(Category).where(Category.is_active.is_(True)).order_by(Category.position, Category.name)
-    ).scalars().all()
+    rows = (
+        db.session.execute(
+            select(Category)
+            .where(Category.is_active.is_(True))
+            .order_by(Category.position, Category.name)
+        )
+        .scalars()
+        .all()
+    )
     nodes = {c.id: {"id": c.id, "name": c.name, "slug": c.slug, "children": []} for c in rows}
     roots = []
     for c in rows:
@@ -200,7 +206,9 @@ def create_variant(product_id: int, data: dict) -> ProductVariant:
         raise Conflict("SKU already exists", code="sku_taken") from exc
     item = inventory.ensure_item(variant.id)
     item.low_stock_threshold = threshold
-    audit.record("variant.created", "variant", variant.id, {"sku": variant.sku, "price": variant.price})
+    audit.record(
+        "variant.created", "variant", variant.id, {"sku": variant.sku, "price": variant.price}
+    )
     db.session.commit()
     return variant
 
@@ -209,18 +217,30 @@ def update_variant(variant_id: int, changes: dict) -> ProductVariant:
     variant = get_variant(variant_id)
     before = {k: getattr(variant, k) for k in changes}
     for key, value in changes.items():
-        if value is not None or key in {"compare_at_price", "sale_price", "sale_starts_at", "sale_ends_at"}:
+        if value is not None or key in {
+            "compare_at_price",
+            "sale_price",
+            "sale_starts_at",
+            "sale_ends_at",
+        }:
             setattr(variant, key, value)
     _validate_variant_prices(variant)
     audit.record(
-        "variant.updated", "variant", variant.id,
-        {"before": {k: str(v) for k, v in before.items()}, "after": {k: str(v) for k, v in changes.items()}},
+        "variant.updated",
+        "variant",
+        variant.id,
+        {
+            "before": {k: str(v) for k, v in before.items()},
+            "after": {k: str(v) for k, v in changes.items()},
+        },
     )
     try:
         db.session.commit()
     except IntegrityError as exc:
         db.session.rollback()
-        raise BusinessRuleViolation("Variant prices are inconsistent", code="invalid_prices") from exc
+        raise BusinessRuleViolation(
+            "Variant prices are inconsistent", code="invalid_prices"
+        ) from exc
     return variant
 
 

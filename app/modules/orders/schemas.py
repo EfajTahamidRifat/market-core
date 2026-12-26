@@ -81,7 +81,8 @@ class CheckoutIn(BaseModel):
     coupon_code: str | None = Field(default=None, max_length=40)
     note: str | None = Field(default=None, max_length=500)
     expected_total: int | None = Field(
-        default=None, ge=0,
+        default=None,
+        ge=0,
         description="Total the customer saw. If it differs from the server total, checkout "
         "stops with price_changed. It is never used as the charge amount.",
     )

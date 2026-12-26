@@ -28,7 +28,9 @@ PRODUCT_STATUSES = ("draft", "active", "archived")
 
 class Category(IdMixin, TimestampMixin, db.Model):
     __tablename__ = "categories"
-    __table_args__ = (CheckConstraint("parent_id IS NULL OR parent_id <> id", name="not_own_parent"),)
+    __table_args__ = (
+        CheckConstraint("parent_id IS NULL OR parent_id <> id", name="not_own_parent"),
+    )
 
     parent_id: Mapped[int | None] = mapped_column(
         ForeignKey("categories.id", ondelete="RESTRICT"), index=True
@@ -79,7 +81,8 @@ class ProductVariant(IdMixin, TimestampMixin, db.Model):
             "compare_at_price IS NULL OR compare_at_price > price", name="compare_at_above_price"
         ),
         CheckConstraint(
-            "sale_price IS NULL OR (sale_price >= 0 AND sale_price < price)", name="sale_below_price"
+            "sale_price IS NULL OR (sale_price >= 0 AND sale_price < price)",
+            name="sale_below_price",
         ),
         CheckConstraint(
             "sale_starts_at IS NULL OR sale_ends_at IS NULL OR sale_ends_at > sale_starts_at",

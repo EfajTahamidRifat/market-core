@@ -22,7 +22,11 @@ from app.modules.audit import service as audit
 from app.modules.catalog.models import ProductImage
 from app.modules.catalog.service import get_product, get_variant
 
-ALLOWED_FORMATS = {"JPEG": ("jpg", "image/jpeg"), "PNG": ("png", "image/png"), "WEBP": ("webp", "image/webp")}
+ALLOWED_FORMATS = {
+    "JPEG": ("jpg", "image/jpeg"),
+    "PNG": ("png", "image/png"),
+    "WEBP": ("webp", "image/webp"),
+}
 MAX_PIXELS = 40_000_000
 MAX_SIDE = 4000
 
@@ -43,7 +47,9 @@ def _decode(raw: bytes) -> Image.Image:
             probe.verify()
         image = Image.open(io.BytesIO(raw))
         if image.format not in ALLOWED_FORMATS:
-            raise ValidationFailed("Only JPEG, PNG and WebP images are allowed", code="bad_image_type")
+            raise ValidationFailed(
+                "Only JPEG, PNG and WebP images are allowed", code="bad_image_type"
+            )
         if image.width * image.height > MAX_PIXELS:
             raise ValidationFailed("Image is too large", code="image_too_large")
         image.load()

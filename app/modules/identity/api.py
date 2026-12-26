@@ -47,8 +47,9 @@ def verify_email(body: TokenIn):
 
 @bp.post("/auth/resend-verification")
 @limiter.limit("5 per hour")
-@endpoint("Send the confirmation email again", tags=TAGS, body=EmailIn, response=MessageOut,
-          status=202)
+@endpoint(
+    "Send the confirmation email again", tags=TAGS, body=EmailIn, response=MessageOut, status=202
+)
 def resend_verification(body: EmailIn):
     service.resend_verification(body.email)
     return MessageOut(message="If the account needs confirmation, an email is on its way")
@@ -80,8 +81,9 @@ def forgot_password(body: EmailIn):
 
 @bp.post("/auth/password/reset")
 @limiter.limit("10 per hour")
-@endpoint("Set a new password with a reset token", tags=TAGS, body=ResetPasswordIn,
-          response=MessageOut)
+@endpoint(
+    "Set a new password with a reset token", tags=TAGS, body=ResetPasswordIn, response=MessageOut
+)
 def reset_password(body: ResetPasswordIn):
     service.reset_password(body.token, body.new_password)
     return MessageOut(message="Password updated. Sign in with your new password.")
@@ -89,8 +91,13 @@ def reset_password(body: ResetPasswordIn):
 
 @bp.post("/auth/password/change")
 @limiter.limit("10 per hour")
-@endpoint("Change the password of the signed-in user", tags=TAGS, body=ChangePasswordIn,
-          response=MessageOut, auth=USER)
+@endpoint(
+    "Change the password of the signed-in user",
+    tags=TAGS,
+    body=ChangePasswordIn,
+    response=MessageOut,
+    auth=USER,
+)
 def change_password(body: ChangePasswordIn):
     service.change_password(current_user(), body.current_password, body.new_password)
     return MessageOut(message="Password changed. Sign in again on your other devices.")
@@ -117,8 +124,13 @@ def list_roles():
 
 
 @bp.put("/admin/users/<int:user_id>/roles")
-@endpoint("Set a user's staff roles", tags=["Admin: Staff"], body=SetRolesIn, response=UserOut,
-          auth="users:manage")
+@endpoint(
+    "Set a user's staff roles",
+    tags=["Admin: Staff"],
+    body=SetRolesIn,
+    response=UserOut,
+    auth="users:manage",
+)
 def set_roles(user_id: int, body: SetRolesIn):
     user = db.session.get(User, user_id)
     if user is None:

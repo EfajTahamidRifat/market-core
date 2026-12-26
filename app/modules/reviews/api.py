@@ -62,15 +62,20 @@ def _first_name(user: User | None) -> str:
 
 def _review_out(review: Review) -> ReviewOut:
     return ReviewOut(
-        id=review.id, rating=review.rating, title=review.title, body=review.body,
-        author=_first_name(db.session.get(User, review.user_id)), status=review.status,
+        id=review.id,
+        rating=review.rating,
+        title=review.title,
+        body=review.body,
+        author=_first_name(db.session.get(User, review.user_id)),
+        status=review.status,
         created_at=review.created_at,
     )
 
 
 @bp.get("/products/<slug>/reviews")
-@endpoint("Approved reviews for a product", tags=["Reviews"], query=PageQuery,
-          response=Page[ReviewOut])
+@endpoint(
+    "Approved reviews for a product", tags=["Reviews"], query=PageQuery, response=Page[ReviewOut]
+)
 def product_reviews(slug: str, query: PageQuery):
     product = get_active_product_by_slug(slug)
     stmt = (
@@ -86,8 +91,14 @@ def product_reviews(slug: str, query: PageQuery):
 
 @bp.post("/products/<slug>/reviews")
 @limiter.limit("10 per hour")
-@endpoint("Review a product you received (shown after moderation)", tags=["Reviews"],
-          body=ReviewIn, response=ReviewOut, status=201, auth=USER)
+@endpoint(
+    "Review a product you received (shown after moderation)",
+    tags=["Reviews"],
+    body=ReviewIn,
+    response=ReviewOut,
+    status=201,
+    auth=USER,
+)
 def create_review(slug: str, body: ReviewIn):
     product = get_active_product_by_slug(slug)
     return _review_out(
@@ -96,8 +107,13 @@ def create_review(slug: str, body: ReviewIn):
 
 
 @bp.get("/admin/reviews")
-@endpoint("Reviews waiting for moderation", tags=["Admin: Reviews"], query=ReviewAdminQuery,
-          response=Page[ReviewOut], auth="reviews:moderate")
+@endpoint(
+    "Reviews waiting for moderation",
+    tags=["Admin: Reviews"],
+    query=ReviewAdminQuery,
+    response=Page[ReviewOut],
+    auth="reviews:moderate",
+)
 def admin_reviews(query: ReviewAdminQuery):
     stmt = select(Review).where(Review.status == query.status).order_by(Review.id)
     rows, total = paginate(stmt, query.page, query.per_page)

@@ -13,7 +13,9 @@ def register_security_headers(app: Flask) -> None:
         headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         if response.mimetype == "application/json":
-            headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+            headers.setdefault(
+                "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"
+            )
         if app.config.get("APP_ENV") in {"production", "staging"}:
             headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if g.get("current_user") is not None:

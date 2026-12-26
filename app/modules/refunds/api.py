@@ -60,8 +60,13 @@ def _out(refund: Refund) -> RefundAdminOut:
 
 
 @bp.get("/refunds")
-@endpoint("List refunds", tags=TAGS, query=RefundQuery, response=Page[RefundAdminOut],
-          auth="refunds:write")
+@endpoint(
+    "List refunds",
+    tags=TAGS,
+    query=RefundQuery,
+    response=Page[RefundAdminOut],
+    auth="refunds:write",
+)
 def list_refunds(query: RefundQuery):
     stmt = select(Refund).order_by(Refund.id.desc())
     if query.status:
@@ -73,21 +78,37 @@ def list_refunds(query: RefundQuery):
 
 
 @bp.post("/refunds/<int:refund_id>/approve")
-@endpoint("Approve a refund request and send it to the provider", tags=TAGS, body=ApproveIn,
-          response=RefundAdminOut, auth="refunds:write")
+@endpoint(
+    "Approve a refund request and send it to the provider",
+    tags=TAGS,
+    body=ApproveIn,
+    response=RefundAdminOut,
+    auth="refunds:write",
+)
 def approve(refund_id: int, body: ApproveIn):
     return _out(service.approve(refund_id, current_user().id, body.restock, body.note))
 
 
 @bp.post("/refunds/<int:refund_id>/reject")
-@endpoint("Reject a refund request", tags=TAGS, body=RejectIn, response=RefundAdminOut,
-          auth="refunds:write")
+@endpoint(
+    "Reject a refund request",
+    tags=TAGS,
+    body=RejectIn,
+    response=RefundAdminOut,
+    auth="refunds:write",
+)
 def reject(refund_id: int, body: RejectIn):
     return _out(service.reject(refund_id, current_user().id, body.note))
 
 
 @bp.post("/orders/<int:order_id>/refunds")
-@endpoint("Issue a refund for an order", tags=TAGS, body=IssueIn, response=RefundAdminOut,
-          status=201, auth="refunds:write")
+@endpoint(
+    "Issue a refund for an order",
+    tags=TAGS,
+    body=IssueIn,
+    response=RefundAdminOut,
+    status=201,
+    auth="refunds:write",
+)
 def issue(order_id: int, body: IssueIn):
     return _out(service.issue(order_id, body.amount, body.reason, body.restock, current_user().id))

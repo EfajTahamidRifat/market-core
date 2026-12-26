@@ -97,18 +97,25 @@ def mark_processing(order_id: int, actor_id: int) -> Order:
     return order
 
 
-def ship(order_id: int, carrier: str, tracking_number: str, tracking_url: str, actor_id: int) -> Order:
+def ship(
+    order_id: int, carrier: str, tracking_number: str, tracking_url: str, actor_id: int
+) -> Order:
     order = lock_order(order_id)
     if order.status == "paid":
         transition(order, "processing", actor_id=actor_id, note="auto before shipping")
     transition(order, "shipped", actor_id=actor_id)
     db.session.add(
         Shipment(
-            order_id=order.id, carrier=carrier, tracking_number=tracking_number,
-            tracking_url=tracking_url, shipped_at=utcnow(),
+            order_id=order.id,
+            carrier=carrier,
+            tracking_number=tracking_number,
+            tracking_url=tracking_url,
+            shipped_at=utcnow(),
         )
     )
-    audit.record("order.shipped", "order", order.id, {"carrier": carrier, "tracking": tracking_number})
+    audit.record(
+        "order.shipped", "order", order.id, {"carrier": carrier, "tracking": tracking_number}
+    )
     _notify(order, "order_shipped", carrier=carrier, tracking_number=tracking_number)
     db.session.commit()
     return order

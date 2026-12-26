@@ -52,8 +52,13 @@ def create_for_order(order: Order) -> tuple[Payment, ProviderPayment]:
         receipt_email=order.email,
     )
     payment = Payment(
-        order_id=order.id, provider=provider.name, provider_payment_id=pp.id,
-        amount=order.grand_total, currency=order.currency, status=pp.status, idempotency_key=key,
+        order_id=order.id,
+        provider=provider.name,
+        provider_payment_id=pp.id,
+        amount=order.grand_total,
+        currency=order.currency,
+        status=pp.status,
+        idempotency_key=key,
     )
     return payment, pp
 
@@ -124,8 +129,12 @@ def _on_succeeded(order: Order, payment: Payment, pp: ProviderPayment, *, source
     if pp.amount != payment.amount or pp.currency.lower() != payment.currency.lower():
         payment.status = "review"
         payment.last_error = f"Amount mismatch: provider {pp.amount} {pp.currency}"
-        audit.record("payment.amount_mismatch", "payment", payment.id,
-                     {"expected": payment.amount, "received": pp.amount})
+        audit.record(
+            "payment.amount_mismatch",
+            "payment",
+            payment.id,
+            {"expected": payment.amount, "received": pp.amount},
+        )
         logger.error("payment_amount_mismatch", extra={"payment_id": payment.id})
         return "amount_mismatch", []
 
@@ -165,7 +174,10 @@ def _on_succeeded(order: Order, payment: Payment, pp: ProviderPayment, *, source
 
     # Order already paid by another payment (for example a double submit). Refund this one.
     refund = refunds.create_system_refund(
-        order, payment, payment.amount, "Duplicate payment for an already paid order",
+        order,
+        payment,
+        payment.amount,
+        "Duplicate payment for an already paid order",
         affects_order=False,
     )
     return "duplicate_payment_refunded", [refund.id]
@@ -232,10 +244,15 @@ def process_webhook(payload: bytes, signature_header: str | None) -> str:
     if event.type == "ignored":
         return "ignored"
     row = PaymentEvent(
-        provider=provider.name, provider_event_id=event.id, event_type=event.type,
+        provider=provider.name,
+        provider_event_id=event.id,
+        event_type=event.type,
         data={
-            "payment_id": event.payment_id, "refund_id": event.refund_id,
-            "amount": event.amount, "currency": event.currency, "status": event.status,
+            "payment_id": event.payment_id,
+            "refund_id": event.refund_id,
+            "amount": event.amount,
+            "currency": event.currency,
+            "status": event.status,
         },
     )
     db.session.add(row)
@@ -279,9 +296,11 @@ def _dispatch_payment(event: WebhookEvent, row: PaymentEvent) -> tuple[str, list
         "payment.processing": "processing",
     }[event.type]
     pp = ProviderPayment(
-        id=payment.provider_payment_id, status=status,
+        id=payment.provider_payment_id,
+        status=status,
         amount=event.amount if event.amount is not None else payment.amount,
-        currency=event.currency or payment.currency, last_error=event.error,
+        currency=event.currency or payment.currency,
+        last_error=event.error,
     )
     return apply_payment_status(order, payment, pp, source="webhook")
 
@@ -316,9 +335,12 @@ def reconcile_pending_payments(older_than: timedelta = RECONCILE_AFTER) -> int:
             outcome, refund_ids = apply_payment_status(order, payment, pp, source="reconciliation")
             db.session.add(
                 PaymentEvent(
-                    payment_id=payment.id, provider=provider.name,
+                    payment_id=payment.id,
+                    provider=provider.name,
                     provider_event_id=f"reconcile-{payment.id}-{utcnow().timestamp()}",
-                    event_type="reconciliation", data={"status": pp.status}, outcome=outcome,
+                    event_type="reconciliation",
+                    data={"status": pp.status},
+                    outcome=outcome,
                 )
             )
             db.session.commit()

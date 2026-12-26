@@ -16,7 +16,9 @@ from app.modules.shipping.models import ShippingMethod, TaxRate
 def methods_for_country(country: str) -> list[ShippingMethod]:
     country = country.upper()
     rows = db.session.execute(
-        select(ShippingMethod).where(ShippingMethod.is_active.is_(True)).order_by(ShippingMethod.base_rate)
+        select(ShippingMethod)
+        .where(ShippingMethod.is_active.is_(True))
+        .order_by(ShippingMethod.base_rate)
     ).scalars()
     return [m for m in rows if not m.countries or country in m.countries]
 
@@ -65,7 +67,9 @@ def calculate_tax(country: str, region: str, taxable_goods: int, shipping: int) 
 
 
 def create_method(data: dict) -> ShippingMethod:
-    if db.session.execute(select(ShippingMethod.id).where(ShippingMethod.code == data["code"])).first():
+    if db.session.execute(
+        select(ShippingMethod.id).where(ShippingMethod.code == data["code"])
+    ).first():
         raise Conflict("A shipping method with this code exists", code="code_taken")
     method = ShippingMethod(**data)
     db.session.add(method)
@@ -92,7 +96,9 @@ def update_method(method_id: int, changes: dict) -> ShippingMethod:
 def upsert_tax_rate(data: dict) -> TaxRate:
     country, region = data["country"].upper(), data.get("region", "").strip()
     rate = db.session.execute(
-        select(TaxRate).where(TaxRate.country == country, func.lower(TaxRate.region) == region.lower())
+        select(TaxRate).where(
+            TaxRate.country == country, func.lower(TaxRate.region) == region.lower()
+        )
     ).scalar_one_or_none()
     if rate is None:
         rate = TaxRate(country=country, region=region)

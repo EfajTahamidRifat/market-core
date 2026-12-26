@@ -102,9 +102,7 @@ class OneTimeToken(IdMixin, db.Model):
 
     __tablename__ = "one_time_tokens"
     __table_args__ = (
-        CheckConstraint(
-            "purpose IN ('verify_email', 'reset_password')", name="purpose_valid"
-        ),
+        CheckConstraint("purpose IN ('verify_email', 'reset_password')", name="purpose_valid"),
     )
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False

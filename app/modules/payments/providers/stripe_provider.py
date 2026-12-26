@@ -73,8 +73,12 @@ class StripeProvider:
         if status == "requires_payment" and error:
             status = "failed"
         return ProviderPayment(
-            id=intent["id"], status=status, amount=intent["amount"], currency=intent["currency"],
-            client_secret=intent.get("client_secret"), last_error=error,
+            id=intent["id"],
+            status=status,
+            amount=intent["amount"],
+            currency=intent["currency"],
+            client_secret=intent.get("client_secret"),
+            last_error=error,
         )
 
     @staticmethod
@@ -84,7 +88,9 @@ class StripeProvider:
         if status in {"requires_action", "pending"}:
             status = "pending"
         return ProviderRefund(
-            id=refund["id"], status=status, amount=refund["amount"],
+            id=refund["id"],
+            status=status,
+            amount=refund["amount"],
             payment_id=refund.get("payment_intent"),
         )
 
@@ -146,14 +152,23 @@ class StripeProvider:
         if kind.startswith("payment."):
             payment = self._payment(obj)
             return WebhookEvent(
-                id=event["id"], type=kind, payment_id=payment.id, amount=obj.get("amount_received")
-                or payment.amount, currency=payment.currency, status=payment.status,
-                error=payment.last_error, metadata=dict(obj.get("metadata") or {}),
+                id=event["id"],
+                type=kind,
+                payment_id=payment.id,
+                amount=obj.get("amount_received") or payment.amount,
+                currency=payment.currency,
+                status=payment.status,
+                error=payment.last_error,
+                metadata=dict(obj.get("metadata") or {}),
             )
         if kind == "refund.updated":
             refund = self._refund(obj)
             return WebhookEvent(
-                id=event["id"], type=kind, refund_id=refund.id, payment_id=refund.payment_id,
-                amount=refund.amount, status=refund.status,
+                id=event["id"],
+                type=kind,
+                refund_id=refund.id,
+                payment_id=refund.payment_id,
+                amount=refund.amount,
+                status=refund.status,
             )
         return WebhookEvent(id=event["id"], type="ignored")

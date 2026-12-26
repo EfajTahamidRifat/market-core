@@ -16,8 +16,9 @@ SECRET = "whsec_unit_test"
 
 
 def _event(kind: str, obj: dict) -> bytes:
-    return json.dumps({"id": "evt_1", "object": "event", "type": kind,
-                       "data": {"object": obj}}).encode()
+    return json.dumps(
+        {"id": "evt_1", "object": "event", "type": kind, "data": {"object": obj}}
+    ).encode()
 
 
 def test_requires_secret_key():
@@ -27,29 +28,56 @@ def test_requires_secret_key():
 
 def test_parses_signed_payment_succeeded_event():
     provider = StripeProvider("sk_test_dummy", SECRET)
-    payload = _event("payment_intent.succeeded", {
-        "id": "pi_123", "object": "payment_intent", "status": "succeeded", "amount": 5000,
-        "amount_received": 5000, "currency": "usd", "metadata": {"order_number": "MC-1"},
-    })
+    payload = _event(
+        "payment_intent.succeeded",
+        {
+            "id": "pi_123",
+            "object": "payment_intent",
+            "status": "succeeded",
+            "amount": 5000,
+            "amount_received": 5000,
+            "currency": "usd",
+            "metadata": {"order_number": "MC-1"},
+        },
+    )
     event = provider.parse_webhook(payload, sign(payload, SECRET))
     assert (event.type, event.payment_id, event.amount, event.status) == (
-        "payment.succeeded", "pi_123", 5000, "succeeded")
+        "payment.succeeded",
+        "pi_123",
+        5000,
+        "succeeded",
+    )
 
 
 def test_failed_payment_event_carries_error():
     provider = StripeProvider("sk_test_dummy", SECRET)
-    payload = _event("payment_intent.payment_failed", {
-        "id": "pi_9", "object": "payment_intent", "status": "requires_payment_method",
-        "amount": 100, "currency": "usd", "last_payment_error": {"message": "Card declined"},
-    })
+    payload = _event(
+        "payment_intent.payment_failed",
+        {
+            "id": "pi_9",
+            "object": "payment_intent",
+            "status": "requires_payment_method",
+            "amount": 100,
+            "currency": "usd",
+            "last_payment_error": {"message": "Card declined"},
+        },
+    )
     event = provider.parse_webhook(payload, sign(payload, SECRET))
     assert event.type == "payment.failed" and event.error == "Card declined"
 
 
 def test_refund_event():
     provider = StripeProvider("sk_test_dummy", SECRET)
-    payload = _event("refund.updated", {"id": "re_1", "object": "refund", "status": "succeeded",
-                                        "amount": 300, "payment_intent": "pi_1"})
+    payload = _event(
+        "refund.updated",
+        {
+            "id": "re_1",
+            "object": "refund",
+            "status": "succeeded",
+            "amount": 300,
+            "payment_intent": "pi_1",
+        },
+    )
     event = provider.parse_webhook(payload, sign(payload, SECRET))
     assert (event.type, event.refund_id, event.status) == ("refund.updated", "re_1", "succeeded")
 
@@ -78,16 +106,26 @@ class _StubIntents:
 
     def create(self, params, options=None):
         self.calls.append((params, options))
-        return {"id": "pi_new", "status": "requires_payment_method", "amount": params["amount"],
-                "currency": params["currency"], "client_secret": "pi_new_secret"}
+        return {
+            "id": "pi_new",
+            "status": "requires_payment_method",
+            "amount": params["amount"],
+            "currency": params["currency"],
+            "client_secret": "pi_new_secret",
+        }
 
 
 def test_create_payment_sends_idempotency_key_and_metadata():
     provider = StripeProvider("sk_test_dummy", SECRET)
     intents = _StubIntents()
     provider.client = SimpleNamespace(v1=SimpleNamespace(payment_intents=intents))
-    pp = provider.create_payment(amount=1500, currency="usd", idempotency_key="order-MC-1-payment",
-                                 metadata={"order_number": "MC-1"}, receipt_email="a@b.co")
+    pp = provider.create_payment(
+        amount=1500,
+        currency="usd",
+        idempotency_key="order-MC-1-payment",
+        metadata={"order_number": "MC-1"},
+        receipt_email="a@b.co",
+    )
     params, options = intents.calls[0]
     assert options == {"idempotency_key": "order-MC-1-payment"}
     assert params["automatic_payment_methods"] == {"enabled": True}
@@ -105,6 +143,7 @@ def test_network_errors_are_marked_retryable():
 
     provider.client = SimpleNamespace(v1=SimpleNamespace(payment_intents=Failing()))
     with pytest.raises(PaymentProviderError) as err:
-        provider.create_payment(amount=1, currency="usd", idempotency_key="k", metadata={},
-                                receipt_email=None)
+        provider.create_payment(
+            amount=1, currency="usd", idempotency_key="k", metadata={}, receipt_email=None
+        )
     assert err.value.retryable is True

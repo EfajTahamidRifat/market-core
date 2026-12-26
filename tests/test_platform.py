@@ -45,9 +45,7 @@ def test_every_user_route_requires_sign_in(app, client, ctx):
 
 def test_openapi_documents_every_api_route(app, client, ctx):
     spec = client.get("/api/v1/openapi.json").json
-    documented = {
-        (path, method) for path, ops in spec["paths"].items() for method in ops
-    }
+    documented = {(path, method) for path, ops in spec["paths"].items() for method in ops}
     for rule in app.url_map.iter_rules():
         if not rule.rule.startswith("/api/v1/") or rule.rule == "/api/v1/openapi.json":
             continue
@@ -88,18 +86,25 @@ def test_metrics_endpoint(client, ctx):
     assert b"http_requests_total" in client.get("/metrics").data
 
 
-@pytest.mark.parametrize("override,message", [
-    ({"SECRET_KEY": "short"}, "SECRET_KEY"),
-    ({"PAYMENT_PROVIDER": "fake"}, "PAYMENT_PROVIDER"),
-    ({"STRIPE_SECRET_KEY": ""}, "Stripe"),
-    ({"PUBLIC_BASE_URL": "http://shop.example.com"}, "https"),
-    ({"RATELIMIT_STORAGE_URI": "memory://"}, "Redis"),
-])
+@pytest.mark.parametrize(
+    "override,message",
+    [
+        ({"SECRET_KEY": "short"}, "SECRET_KEY"),
+        ({"PAYMENT_PROVIDER": "fake"}, "PAYMENT_PROVIDER"),
+        ({"STRIPE_SECRET_KEY": ""}, "Stripe"),
+        ({"PUBLIC_BASE_URL": "http://shop.example.com"}, "https"),
+        ({"RATELIMIT_STORAGE_URI": "memory://"}, "Redis"),
+    ],
+)
 def test_production_refuses_unsafe_settings(override, message):
     base = {
-        "APP_ENV": "production", "SECRET_KEY": "x" * 40, "PAYMENT_PROVIDER": "stripe",
-        "STRIPE_SECRET_KEY": "sk_test_123", "STRIPE_WEBHOOK_SECRET": "whsec_123",
-        "PUBLIC_BASE_URL": "https://shop.example.com", "RATELIMIT_STORAGE_URI": "redis://r:6379/1",
+        "APP_ENV": "production",
+        "SECRET_KEY": "x" * 40,
+        "PAYMENT_PROVIDER": "stripe",
+        "STRIPE_SECRET_KEY": "sk_test_123",
+        "STRIPE_WEBHOOK_SECRET": "whsec_123",
+        "PUBLIC_BASE_URL": "https://shop.example.com",
+        "RATELIMIT_STORAGE_URI": "redis://r:6379/1",
     }
     Settings.from_env(base)  # valid baseline
     with pytest.raises(ConfigError, match=message):
@@ -158,10 +163,21 @@ def test_analytics_summary(client, factory):
 
     user = factory.user()
     for total in (1000, 3000):
-        db.session.add(Order(number=f"MC-A{factory.seq()}", user_id=user.id, email=user.email,
-                             status="paid", currency="usd", subtotal=total, grand_total=total,
-                             shipping_method_code="s", shipping_method_name="S",
-                             shipping_address={}, paid_at=utcnow()))
+        db.session.add(
+            Order(
+                number=f"MC-A{factory.seq()}",
+                user_id=user.id,
+                email=user.email,
+                status="paid",
+                currency="usd",
+                subtotal=total,
+                grand_total=total,
+                shipping_method_code="s",
+                shipping_method_name="S",
+                shipping_address={},
+                paid_at=utcnow(),
+            )
+        )
     db.session.commit()
     headers = factory.headers(factory.user(roles=["manager"]))
     data = client.get("/api/v1/admin/analytics/summary", headers=headers).json
@@ -169,8 +185,10 @@ def test_analytics_summary(client, factory):
     assert data["average_order_value"] == 2000
     daily = client.get("/api/v1/admin/analytics/daily", headers=headers).json
     assert daily[0]["revenue"] == 4000
-    bad = client.get("/api/v1/admin/analytics/summary?start=2026-01-01T00:00:00Z"
-                     "&end=2025-01-01T00:00:00Z", headers=headers)
+    bad = client.get(
+        "/api/v1/admin/analytics/summary?start=2026-01-01T00:00:00Z&end=2025-01-01T00:00:00Z",
+        headers=headers,
+    )
     assert bad.status_code == 422
 
 

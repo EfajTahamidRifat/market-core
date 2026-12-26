@@ -96,7 +96,9 @@ def reserve(order_id: int, lines: list[tuple[int, int]], expires_at: datetime) -
             .values(reserved=InventoryItem.reserved + qty)
         )
         if result.rowcount != 1:  # type: ignore[attr-defined]
-            raise OutOfStock("Not enough stock for one of the items", details={"variant_id": variant_id})
+            raise OutOfStock(
+                "Not enough stock for one of the items", details={"variant_id": variant_id}
+            )
         db.session.add(
             InventoryReservation(
                 order_id=order_id, variant_id=variant_id, quantity=qty, expires_at=expires_at
@@ -113,7 +115,9 @@ def _active_reservations(order_id: int) -> list[InventoryReservation]:
     return list(
         db.session.execute(
             select(InventoryReservation)
-            .where(InventoryReservation.order_id == order_id, InventoryReservation.status == "active")
+            .where(
+                InventoryReservation.order_id == order_id, InventoryReservation.status == "active"
+            )
             .order_by(InventoryReservation.variant_id)
             .with_for_update()
         ).scalars()
@@ -172,7 +176,9 @@ def has_active_reservations(order_id: int) -> bool:
     return (
         db.session.execute(
             select(InventoryReservation.id)
-            .where(InventoryReservation.order_id == order_id, InventoryReservation.status == "active")
+            .where(
+                InventoryReservation.order_id == order_id, InventoryReservation.status == "active"
+            )
             .limit(1)
         ).first()
         is not None

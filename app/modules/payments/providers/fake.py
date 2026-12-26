@@ -45,7 +45,10 @@ class FakeProvider:
                 return self.payments[self._idem[idempotency_key]]
             pid = f"pi_fake_{secrets.token_hex(8)}"
             payment = ProviderPayment(
-                id=pid, status="requires_payment", amount=amount, currency=currency,
+                id=pid,
+                status="requires_payment",
+                amount=amount,
+                currency=currency,
                 client_secret=f"{pid}_secret_{secrets.token_hex(8)}",
             )
             self.payments[pid] = payment
@@ -75,7 +78,9 @@ class FakeProvider:
             if payment.status != "succeeded":
                 raise PaymentProviderError("Payment has not succeeded")
             rid = f"re_fake_{secrets.token_hex(8)}"
-            refund = ProviderRefund(id=rid, status="succeeded", amount=amount, payment_id=payment_id)
+            refund = ProviderRefund(
+                id=rid, status="succeeded", amount=amount, payment_id=payment_id
+            )
             self.refunds[rid] = refund
             self._idem[idempotency_key] = rid
             return refund
