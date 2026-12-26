@@ -23,7 +23,7 @@ network); app ↔ Stripe (outbound HTTPS, inbound signed webhooks); app ↔ SMTP
 | Overselling, double spending coupons | Conditional updates and row locks | concurrency tests |
 | Double charge or double refund | Idempotency keys on checkout, PaymentIntents and refunds; duplicate payments refunded | checkout tests |
 | File upload attacks | Size cap, decoder allow-list (JPEG, PNG, WebP), pixel cap, re-encode, random file names, served by Nginx with `nosniff` and no script execution | upload tests |
-| Sensitive data exposure | No password hashes or tokens in responses; audit log redacts secret-looking keys; Sentry not sent request bodies by default; review authors shown by first name only | tests and code review |
+| Sensitive data exposure | No password hashes or tokens in responses; audit log redacts secret-looking keys; Sentry is off unless `SENTRY_DSN` is set; review authors shown by first name only | tests and code review |
 | Secrets in the repo | Settings from environment only; `.env` ignored; production refuses missing or weak secrets | config tests |
 | Dependency vulnerabilities | Pinned versions; `pip-audit` and `bandit` in CI | CI |
 | Email template injection | `str.format_map` on fixed templates with string values only | `test_template_injection_is_not_evaluated` |
