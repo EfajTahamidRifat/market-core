@@ -26,3 +26,26 @@ def register_cli(app: Flask) -> None:
         seed_roles()
         user = create_staff_user(email, password, name, ["admin"])
         click.echo(f"Admin ready: {user.email}")
+
+    @app.cli.command("seed-demo")
+    def seed_demo_cmd() -> None:
+        """Create a small demo catalog, a shipping method and a tax rate (development only)."""
+        from app.seed import seed_demo
+
+        if app.config["APP_ENV"] in {"production", "staging"}:
+            raise click.ClickException("seed-demo is for development only")
+        click.echo(seed_demo())
+
+    @app.cli.command("expire-orders")
+    def expire_orders_cmd() -> None:
+        """Run the unpaid-order expiry job once."""
+        from app.modules.checkout.service import expire_stale_orders
+
+        click.echo(f"Cancelled {expire_stale_orders()} orders")
+
+    @app.cli.command("reconcile-payments")
+    def reconcile_cmd() -> None:
+        """Run payment and refund reconciliation once."""
+        from app.modules.payments.service import reconcile_pending_payments
+
+        click.echo(f"Checked {reconcile_pending_payments()} payments and refunds")
