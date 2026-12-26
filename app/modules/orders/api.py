@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from flask import Blueprint, request
 from sqlalchemy import func, or_, select
 
@@ -39,7 +41,7 @@ ADMIN_TAGS = ["Admin: Orders"]
 
 
 def order_out(order: Order, admin: bool = False) -> OrderOut:
-    data = dict(
+    data: dict[str, Any] = dict(
         number=order.number,
         status=order.status,
         currency=order.currency,

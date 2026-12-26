@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from typing import cast
 
 from flask import current_app
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import CursorResult, delete, func, or_, select, update
 
 from app.common.errors import BusinessRuleViolation, Conflict, Unauthorized, ValidationFailed
 from app.common.time import utcnow
@@ -237,14 +238,20 @@ def _set_password(user: User, new_password: str) -> None:
 def purge_expired_tokens() -> int:
     now = utcnow()
     cutoff = now - timedelta(days=7)
-    a = db.session.execute(
-        delete(AccessToken).where(
-            or_(AccessToken.expires_at < cutoff, AccessToken.revoked_at < cutoff)
-        )
-    ).rowcount
-    b = db.session.execute(delete(OneTimeToken).where(OneTimeToken.expires_at < cutoff)).rowcount
+    a = cast(
+        CursorResult,
+        db.session.execute(
+            delete(AccessToken).where(
+                or_(AccessToken.expires_at < cutoff, AccessToken.revoked_at < cutoff)
+            )
+        ),
+    )
+    b = cast(
+        CursorResult,
+        db.session.execute(delete(OneTimeToken).where(OneTimeToken.expires_at < cutoff)),
+    )
     db.session.commit()
-    return int(a or 0) + int(b or 0)
+    return int(a.rowcount or 0) + int(b.rowcount or 0)
 
 
 # --- roles -----------------------------------------------------------------

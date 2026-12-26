@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 
@@ -109,7 +111,9 @@ def category_tree() -> list[dict]:
         .scalars()
         .all()
     )
-    nodes = {c.id: {"id": c.id, "name": c.name, "slug": c.slug, "children": []} for c in rows}
+    nodes: dict[int, dict[str, Any]] = {
+        c.id: {"id": c.id, "name": c.name, "slug": c.slug, "children": []} for c in rows
+    }
     roots = []
     for c in rows:
         if c.parent_id and c.parent_id in nodes:

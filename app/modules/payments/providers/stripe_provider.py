@@ -6,6 +6,8 @@ directly to Stripe; this server only sees PaymentIntent ids and statuses.
 
 from __future__ import annotations
 
+from typing import Any
+
 import stripe
 
 from app.modules.payments.providers.base import (
@@ -95,7 +97,7 @@ class StripeProvider:
         )
 
     def create_payment(self, *, amount, currency, idempotency_key, metadata, receipt_email):
-        params = {
+        params: Any = {
             "amount": amount,
             "currency": currency,
             "automatic_payment_methods": {"enabled": True},

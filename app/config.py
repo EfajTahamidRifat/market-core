@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from typing import Any
 
 
 def _bool(value: str | None, default: bool = False) -> bool:
@@ -63,7 +64,7 @@ class Settings:
     @classmethod
     def from_env(cls, overrides: dict | None = None) -> Settings:
         env = os.environ
-        values = dict(
+        values: dict[str, Any] = dict(
             APP_ENV=env.get("APP_ENV", "development"),
             SECRET_KEY=env.get("SECRET_KEY", ""),
             SQLALCHEMY_DATABASE_URI=env.get(

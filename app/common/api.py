@@ -49,7 +49,7 @@ def _parse_query(model: type[BaseModel]) -> BaseModel:
 
 def _render(result: Any, status: int) -> Response | tuple[Response, int]:
     if isinstance(result, Response | tuple):
-        return result  # type: ignore[return-value]
+        return result
     if result is None:
         return Response(status=204)
     if isinstance(result, BaseModel):

@@ -56,7 +56,6 @@ def init_sentry(dsn: str, environment: str) -> None:
         dsn=dsn,
         environment=environment,
         integrations=[FlaskIntegration()],
-        send_default_pii=False,
         traces_sample_rate=0.0,
     )
 
