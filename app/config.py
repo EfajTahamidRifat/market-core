@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 from dataclasses import dataclass
 from typing import Any
 
@@ -114,7 +115,8 @@ class Settings:
             if self.RATELIMIT_STORAGE_URI.startswith("memory://"):
                 raise ConfigError("Use Redis for rate limit storage in production")
         elif not self.SECRET_KEY:
-            self.SECRET_KEY = "dev-only-insecure-key"  # noqa: S105 - never allowed in production
+            # Random per process: sessions do not survive restarts, which is fine for dev.
+            self.SECRET_KEY = secrets.token_urlsafe(32)
         if self.PAYMENT_PROVIDER not in {"fake", "stripe"}:
             raise ConfigError("PAYMENT_PROVIDER must be 'fake' or 'stripe'")
 
