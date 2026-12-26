@@ -66,13 +66,25 @@ def error_body(code: str, message: str, details: Any = None) -> dict:
     return {"error": {"code": code, "message": message, "details": details}}
 
 
+def _rollback() -> None:
+    """Discard unsaved changes so a failed request never leaks into the next one."""
+    from app.extensions import db
+
+    try:
+        db.session.rollback()
+    except Exception:
+        logger.exception("rollback_failed")
+
+
 def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(AppError)
     def handle_app_error(err: AppError):
+        _rollback()
         return jsonify(error_body(err.code, err.message, err.details)), err.status_code
 
     @app.errorhandler(PydanticValidationError)
     def handle_validation(err: PydanticValidationError):
+        _rollback()
         details = [
             {"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]}
             for e in err.errors(include_url=False, include_input=False)
@@ -87,4 +99,5 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(Exception)
     def handle_unexpected(err: Exception):
         logger.exception("unhandled_error")
+        _rollback()
         return jsonify(error_body("internal_error", "An unexpected error occurred")), 500
