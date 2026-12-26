@@ -115,7 +115,8 @@ def address(self, user: User, country: str = "US", region: str = "CA") -> Addres
 
 
 def shipping_method(self, code: str = "standard", base_rate: int = 500, **kw) -> ShippingMethod:
-    m = ShippingMethod(code=code, name=code.title(), base_rate=base_rate, countries=[], **kw)
+    kw.setdefault("countries", [])
+    m = ShippingMethod(code=code, name=code.title(), base_rate=base_rate, **kw)
     db.session.add(m)
     db.session.commit()
     return m
