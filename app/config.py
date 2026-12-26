@@ -91,6 +91,7 @@ class Settings:
             SENTRY_DSN=env.get("SENTRY_DSN", ""),
             RESERVATION_TTL_MINUTES=_int("RESERVATION_TTL_MINUTES", 30),
             TRUST_PROXY_HOPS=_int("TRUST_PROXY_HOPS", 0),
+            RATELIMIT_ENABLED=_bool(env.get("RATELIMIT_ENABLED"), True),
         )
         if overrides:
             values.update(overrides)
@@ -112,6 +113,8 @@ class Settings:
                 raise ConfigError("Stripe keys are required in production")
             if not self.PUBLIC_BASE_URL.startswith("https://"):
                 raise ConfigError("PUBLIC_BASE_URL must use https in production")
+            if not self.RATELIMIT_ENABLED:
+                raise ConfigError("Rate limiting cannot be disabled in production")
             if self.RATELIMIT_STORAGE_URI.startswith("memory://"):
                 raise ConfigError("Use Redis for rate limit storage in production")
         elif not self.SECRET_KEY:
