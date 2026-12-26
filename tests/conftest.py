@@ -79,3 +79,13 @@ def factory(app, ctx):
     from tests.factories import Factory
 
     return Factory()
+
+
+@pytest.fixture(autouse=True)
+def fake_provider(app):
+    """A fresh fake payment provider for every test."""
+    from app.modules.payments.providers.fake import FakeProvider
+
+    provider = FakeProvider("whsec_test_secret")
+    app.extensions["payment_provider"] = provider
+    return provider
