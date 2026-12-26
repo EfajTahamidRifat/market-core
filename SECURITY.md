@@ -2,8 +2,8 @@
 
 ## Reporting a vulnerability
 Please do not open a public issue. Use GitHub's private vulnerability reporting
-("Security" tab → "Report a vulnerability") on this repository, or email
-efajtahamid@gmail.com with steps to reproduce. You should get a reply within 7 days.
+("Security" tab → "Report a vulnerability") on this repository, with steps to
+reproduce. You should get a reply within 7 days.
 
 ## Supported versions
 Only the latest commit on `main` receives fixes.
