@@ -123,7 +123,8 @@ class CouponCheckOut(BaseModel):
 def check_coupon(body: CouponCheckIn):
     user = load_current_user()
     discount = service.quote_discount(body.code, body.subtotal, user.id if user else None)
-    assert discount.coupon is not None  # noqa: S101
+    if discount.coupon is None:
+        raise service.CouponInvalid("This coupon code is not valid")
     return CouponCheckOut(
         code=discount.coupon.code, discount=discount.amount, free_shipping=discount.free_shipping
     )

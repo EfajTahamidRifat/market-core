@@ -121,7 +121,8 @@ def get_cart():
 @endpoint("Add an item to the cart", tags=TAGS, body=AddItemIn, response=CartOut)
 def add_item(body: AddItemIn):
     cart, token = _resolve(create=True)
-    assert cart is not None  # noqa: S101
+    if cart is None:
+        raise NotFound("Cart not found")
     service.set_quantity(cart, body.variant_id, body.quantity, add=True)
     db.session.commit()
     return render(cart, guest_token=token)

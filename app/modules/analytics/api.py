@@ -34,6 +34,12 @@ class RangeQuery(BaseModel):
         return self
 
 
+def _range(query: RangeQuery) -> tuple[datetime, datetime]:
+    if query.start is None or query.end is None:  # filled in by the model validator
+        raise ValueError("date range missing")
+    return query.start, query.end
+
+
 class AuditQuery(PageQuery):
     action: str | None = Field(default=None, max_length=64)
     entity_type: str | None = Field(default=None, max_length=64)
@@ -62,12 +68,12 @@ class AuditOut(BaseModel):
     auth="analytics:read",
 )
 def summary(query: RangeQuery):
-    assert query.start and query.end  # noqa: S101
+    start, end = _range(query)
     return {
         "currency": current_app.config["STORE_CURRENCY"],
-        "start": query.start.isoformat(),
-        "end": query.end.isoformat(),
-        **service.summary(query.start, query.end),
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        **service.summary(start, end),
         "orders_by_status": service.status_counts(),
         "low_stock_variants": service.low_stock_count(),
     }
@@ -82,8 +88,8 @@ def summary(query: RangeQuery):
     auth="analytics:read",
 )
 def daily(query: RangeQuery):
-    assert query.start and query.end  # noqa: S101
-    return service.daily(query.start, query.end)
+    start, end = _range(query)
+    return service.daily(start, end)
 
 
 @bp.get("/analytics/top-products")
@@ -95,8 +101,8 @@ def daily(query: RangeQuery):
     auth="analytics:read",
 )
 def top_products(query: RangeQuery):
-    assert query.start and query.end  # noqa: S101
-    return service.top_products(query.start, query.end, query.limit)
+    start, end = _range(query)
+    return service.top_products(start, end, query.limit)
 
 
 @bp.get("/audit-logs")

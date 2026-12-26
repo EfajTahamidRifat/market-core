@@ -21,8 +21,7 @@ def sale_active(variant: ProductVariant, at: datetime | None = None) -> bool:
 
 def unit_price(variant: ProductVariant, at: datetime | None = None) -> int:
     """Price the customer pays for one unit right now, in minor units."""
-    if sale_active(variant, at):
-        assert variant.sale_price is not None  # noqa: S101 - narrowed by sale_active
+    if variant.sale_price is not None and sale_active(variant, at):
         return variant.sale_price
     return variant.price
 

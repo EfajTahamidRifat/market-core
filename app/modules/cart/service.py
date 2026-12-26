@@ -88,7 +88,8 @@ def remove(cart: Cart, variant_id: int) -> Cart:
 
 def merge_guest_into_user(guest: Cart, user_id: int) -> Cart:
     cart = get_user_cart(user_id)
-    assert cart is not None  # noqa: S101 - created above
+    if cart is None:
+        raise NotFound("Cart not found")
     existing = {i.variant_id: i for i in cart.items}
     for item in guest.items:
         if item.variant_id in existing:
