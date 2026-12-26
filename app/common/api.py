@@ -27,6 +27,7 @@ class EndpointMeta:
     status: int = 200
     auth: str | None = None
     extra_responses: dict[int, str] = field(default_factory=dict)
+    multipart: dict[str, str] | None = None
 
 
 def _parse_body(model: type[BaseModel]) -> BaseModel:
@@ -66,6 +67,7 @@ def endpoint(
     status: int = 200,
     auth: str | None = PUBLIC,
     extra_responses: dict[int, str] | None = None,
+    multipart: dict[str, str] | None = None,
 ) -> Callable:
     """Decorate a Flask view.
 
@@ -81,6 +83,7 @@ def endpoint(
         status=status,
         auth=auth,
         extra_responses=extra_responses or {},
+        multipart=multipart,
     )
 
     def decorator(fn: Callable) -> Callable:
