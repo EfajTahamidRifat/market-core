@@ -43,7 +43,7 @@ RECONCILE_AFTER = timedelta(minutes=10)
 def create_for_order(order: Order) -> tuple[Payment, ProviderPayment]:
     """Create the provider payment. Called outside any database lock."""
     provider = get_provider()
-    key = f"order-{order.id}-payment"
+    key = f"order-{order.number}-payment"
     pp = provider.create_payment(
         amount=order.grand_total,
         currency=order.currency,

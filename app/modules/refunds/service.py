@@ -174,7 +174,7 @@ def execute(refund_id: int) -> Refund:
         pr = get_provider().create_refund(
             payment_id=payment.provider_payment_id,
             amount=refund.amount,
-            idempotency_key=f"refund-{refund.id}",
+            idempotency_key=f"refund-{refund.order_id}-{refund.id}",
             metadata={"refund_id": str(refund.id), "order_id": str(refund.order_id)},
         )
     except PaymentProviderError as exc:
