@@ -68,6 +68,9 @@ def register_request_hooks(app: Flask) -> None:
 
     @app.before_request
     def start_timer() -> None:
+        # The app context (and so `g`) can outlive one request, for example in tests.
+        for key in ("current_user", "current_token", "permissions"):
+            g.pop(key, None)
         g.started_at = time.perf_counter()
         incoming = request.headers.get("X-Request-ID", "")
         g.request_id = incoming if REQUEST_ID_RE.match(incoming) else uuid.uuid4().hex
