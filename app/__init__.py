@@ -42,6 +42,10 @@ def create_app(overrides: dict | None = None) -> Flask:
 
     register_modules(app)
 
+    from app.web import register_web
+
+    register_web(app)
+
     from app.cli import register_cli
 
     register_cli(app)
