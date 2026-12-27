@@ -7,7 +7,7 @@ from datetime import datetime
 from flask import Flask, current_app, request
 
 from app.common.money import ZERO_DECIMAL_CURRENCIES
-from app.web import csrf
+from app.web import page_cache
 from app.web import session as web_session
 
 SYMBOLS = {"usd": "$", "eur": "€", "gbp": "£", "bdt": "৳", "inr": "₹", "aud": "A$", "cad": "C$"}
@@ -35,7 +35,7 @@ def register(app: Flask) -> None:
     app.jinja_env.filters["money"] = money
     app.jinja_env.filters["date"] = date
     app.jinja_env.filters["status"] = status_label
-    app.jinja_env.globals["csrf_token"] = csrf.get_token
+    app.jinja_env.globals["csrf_token"] = page_cache.csrf_token
     app.jinja_env.globals["can"] = web_session.can
 
     @app.context_processor
@@ -45,7 +45,13 @@ def register(app: Flask) -> None:
         return {
             "current_user": web_session.user(),
             "store_name": current_app.config["STORE_NAME"],
-            "cart_count": cart_count() if request.blueprint in WEB_BLUEPRINTS else 0,
+            "cart_count": (
+                page_cache.CART_MARK
+                if page_cache.rendering_for_cache()
+                else cart_count()
+                if request.blueprint in WEB_BLUEPRINTS
+                else 0
+            ),
         }
 
 
