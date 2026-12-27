@@ -23,5 +23,8 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "30", \
-     "--access-logfile", "-", "app.wsgi:app"]
+# Worker processes come from WEB_CONCURRENCY (default 3); each runs 4 threads so a worker
+# keeps serving while another request waits on the database.
+ENV WEB_CONCURRENCY=3
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--threads", "4", \
+     "--timeout", "30", "--access-logfile", "-", "app.wsgi:app"]
