@@ -1,11 +1,12 @@
 # Market Core
 
-An open-source backend for a single-vendor online store, built with Flask, PostgreSQL,
-Redis, Celery and Stripe.
+An open-source single-vendor online store, built with Flask, PostgreSQL, Redis, Celery
+and Stripe. It ships with a calm, animated storefront for a clothing brand and a separate
+admin console, both rendered on the server with plain HTML, CSS and a little JavaScript.
 
-**Status:** the backend is implemented and tested (151 tests, 90% line coverage).
-It has not been deployed to production or independently audited. The storefront and
-admin web UI are planned next.
+**Status:** the backend, storefront and admin are implemented and tested (168 Python
+tests and 5 browser journeys in CI). It has not been deployed to production or
+independently audited. See [known limitations](docs/known-limitations.md).
 
 ## What it does
 - Accounts with email confirmation, password reset, lockout and role-based staff access
@@ -18,6 +19,12 @@ admin web UI are planned next.
 - Reviews from verified buyers, wishlists, transactional emails
 - Sales analytics and an audit log of staff actions
 - JSON logs, request ids, Prometheus metrics, health checks, optional Sentry
+- Storefront: home, collections, search, product pages with size and colour swatches,
+  bag, checkout with Stripe's Payment Element, order tracking and a customer account
+- Admin console: dashboard, products, variants, images, stock, orders, refunds,
+  customers, coupons, shipping, tax, review moderation and the audit log
+- Smooth scrolling and reveal motion that switches off for people who prefer reduced
+  motion, a strict content security policy and no inline scripts
 
 ## Architecture
 A modular monolith: one Flask app with a module per domain under `app/modules/`, plus
@@ -36,9 +43,10 @@ flowchart LR
 cp .env.example .env
 docker compose up -d --build
 docker compose run --rm web flask create-admin --email admin@example.com
-docker compose run --rm web flask seed-demo     # optional demo catalog
+docker compose run --rm web flask seed-demo     # optional demo clothing catalog
 curl http://localhost:8000/readyz
 ```
+Store: http://localhost:8000 &middot; Admin: http://localhost:8000/admin &middot;
 API document: http://localhost:8000/api/v1/openapi.json
 
 ## Local development
@@ -49,12 +57,17 @@ pip install -r requirements-dev.txt
 cp .env.example .env                 # edit DATABASE_URL if needed
 createdb market && createdb market_test
 flask db upgrade
-flask seed-roles
-flask run --port 8000
+flask seed-demo                      # roles plus 12 demo clothing pieces
+flask create-admin --email you@example.com
+flask run --port 8000                # open http://localhost:8000
 celery -A app.tasks worker --loglevel=INFO     # second terminal
 celery -A app.tasks beat --loglevel=INFO       # third terminal
 ```
-With `PAYMENT_PROVIDER=fake` no Stripe account is needed. For Stripe test mode set
+With `PAYMENT_PROVIDER=fake` no Stripe account is needed: the payment page shows a test
+button that completes the order through the same signed webhook path Stripe uses. That
+button only exists outside production and staging. New shoppers must confirm their email
+before checkout; with `MAIL_BACKEND=console` the confirmation link is printed in the
+server log. For Stripe test mode set
 `PAYMENT_PROVIDER=stripe` with test keys and forward webhooks with
 `stripe listen --forward-to localhost:8000/api/v1/payments/webhook`.
 
@@ -66,6 +79,13 @@ mypy app
 bandit -q -r app
 pip-audit -r requirements.txt
 ```
+Browser tests (Playwright) run against a live server:
+```bash
+pip install -r requirements-e2e.txt && python -m playwright install chromium
+E2E_BASE_URL=http://localhost:8000 E2E_ADMIN_PASSWORD=... pytest e2e
+```
+CI runs them on every push and uploads page screenshots as the `screenshots` artifact.
+
 Load test: `k6 run -e BASE_URL=http://localhost:8000 loadtest/browse_and_cart.js`
 (see [performance report](docs/performance-report.md)).
 
@@ -79,6 +99,7 @@ Load test: `k6 run -e BASE_URL=http://localhost:8000 loadtest/browse_and_cart.js
 | Security | [threat model](docs/security-threat-model.md), [review](docs/security-review.md) |
 | Testing | [strategy](docs/testing-strategy.md), [results](docs/test-results.md) |
 | Operations | [deployment](docs/deployment-guide.md), [backups](docs/backup-and-recovery.md), [incidents](docs/incident-response.md), [maintenance](docs/maintenance-guide.md) |
+| Storefront and admin UI | [docs/web-ui.md](docs/web-ui.md) |
 | Limits | [docs/known-limitations.md](docs/known-limitations.md) |
 | Progress | [docs/progress.md](docs/progress.md) |
 
