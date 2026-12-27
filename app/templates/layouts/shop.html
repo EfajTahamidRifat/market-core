@@ -1,0 +1,58 @@
+{% extends "layouts/base.html" %}
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/lenis/lenis.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shop.css') }}">
+{% endblock %}
+{% block body %}
+  <div class="announce">Free delivery on orders over $100 &middot; Easy 30 day returns</div>
+  <header class="site-header">
+    <div class="wrap site-header__inner">
+      <nav class="nav nav--left" aria-label="Main">
+        <a class="link" href="{{ url_for('shop.listing') }}">Shop all</a>
+        {% for c in nav_categories()[:3] %}<a class="link" href="{{ url_for('shop.category_listing', slug=c.slug) }}">{{ c.name }}</a>{% endfor %}
+      </nav>
+      <button class="menu-toggle" type="button" data-drawer-open aria-controls="drawer" aria-expanded="false"><span></span><span></span><span class="visually-hidden">Menu</span></button>
+      <a class="brand" href="{{ url_for('shop.home') }}">{{ store_name.split(' ')[0] }} <span>{{ store_name.split(' ')[1:] | join(' ') }}</span></a>
+      <nav class="nav nav--right" aria-label="Account">
+        <form class="hide-sm header-search" action="{{ url_for('shop.search') }}" method="get" role="search">
+          <label class="visually-hidden" for="q">Search</label>
+          <input class="input" id="q" name="q" type="search" placeholder="Search">
+        </form>
+        {% if current_user %}
+          <a class="link hide-sm" href="{{ url_for('admin.dashboard') if current_user.is_staff else url_for('account.overview') }}">{{ 'Admin' if current_user.is_staff else 'Account' }}</a>
+        {% else %}
+          <a class="link hide-sm" href="{{ url_for('account.login') }}">Sign in</a>
+        {% endif %}
+        <a class="link cart-link" href="{{ url_for('checkout.bag') }}">Bag<span class="cart-count" data-testid="cart-count">{{ cart_count }}</span></a>
+      </nav>
+    </div>
+  </header>
+  <div class="drawer" id="drawer" aria-label="Menu">
+    <button class="drawer__close" type="button" data-drawer-close>Close</button>
+    <a href="{{ url_for('shop.listing') }}">Shop all</a>
+    {% for c in nav_categories() %}<a href="{{ url_for('shop.category_listing', slug=c.slug) }}">{{ c.name }}</a>{% endfor %}
+    <a href="{{ url_for('account.overview') if current_user else url_for('account.login') }}">{{ 'Account' if current_user else 'Sign in' }}</a>
+    <a href="{{ url_for('checkout.bag') }}">Bag ({{ cart_count }})</a>
+  </div>
+  <main id="main">{% block content %}{% endblock %}</main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <h4>About</h4>
+          <p class="muted">Considered pieces in honest fabrics, cut to be worn for years. Made in small runs.</p>
+        </div>
+        <div><h4>Shop</h4><ul>{% for c in nav_categories() %}<li><a href="{{ url_for('shop.category_listing', slug=c.slug) }}">{{ c.name }}</a></li>{% endfor %}</ul></div>
+        <div><h4>Help</h4><ul><li><a href="{{ url_for('account.order_list') }}">Track an order</a></li><li><a href="{{ url_for('account.overview') }}">Returns</a></li></ul></div>
+        <div><h4>Account</h4><ul><li><a href="{{ url_for('account.overview') }}">My account</a></li><li><a href="{{ url_for('account.wishlist') }}">Wishlist</a></li></ul></div>
+      </div>
+      <div class="footer-word" aria-hidden="true">{{ store_name.split(' ')[0] }}</div>
+      <div class="footer-bottom"><span>&copy; {{ store_name }}</span><span>Secure payments by Stripe</span></div>
+    </div>
+  </footer>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/lenis/lenis.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+  {% block page_scripts %}{% endblock %}
+{% endblock %}

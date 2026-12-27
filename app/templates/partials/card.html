@@ -1,0 +1,38 @@
+{% macro product_card(c, image_url) -%}
+<a class="card" href="{{ url_for('shop.product', slug=c.product.slug) }}" data-reveal data-stagger data-testid="product-card">
+  <div class="card__media">
+    {% if c.images %}
+      <img src="{{ image_url(c.images[0]) }}" alt="{{ c.images[0].alt_text or c.product.name }}" width="{{ c.images[0].width }}" height="{{ c.images[0].height }}" loading="lazy">
+      {% if c.images|length > 1 %}<img src="{{ image_url(c.images[1]) }}" alt="" width="{{ c.images[1].width }}" height="{{ c.images[1].height }}" loading="lazy">{% endif %}
+    {% else %}
+      <span class="placeholder-art">{{ c.product.name[:1] }}</span>
+    {% endif %}
+    {% if not c.in_stock %}<span class="badge card__tag">Sold out</span>{% elif c.on_sale %}<span class="badge badge--accent card__tag">Sale</span>{% endif %}
+    <span class="card__quick">View piece</span>
+  </div>
+  <div class="card__title">{{ c.product.name }}</div>
+  <div class="card__meta">
+    <span class="price {{ 'price--sale' if c.on_sale }}">{% if c.compare_at %}<s>{{ c.compare_at | money }}</s>{% endif %}{{ c.price_from | money }}</span>
+    {% if c.colors|length > 1 %}<span class="muted">{{ c.colors|length }} colours</span>{% endif %}
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro pagination(page, pages) -%}
+{% if pages > 1 %}
+{% set args = request.args.to_dict() %}
+<nav class="pagination" aria-label="Pages">
+  {% if page > 1 %}<a class="link link--under" href="{{ request.path }}?{{ dict(args, page=page - 1) | urlencode }}" rel="prev">Previous</a>{% endif %}
+  <span class="muted">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="link link--under" href="{{ request.path }}?{{ dict(args, page=page + 1) | urlencode }}" rel="next">Next</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro field(name, label, errors, value='', type='text', required=false, autocomplete=None, extra='') -%}
+<div class="field {{ 'field--error' if errors.get(name) }}">
+  <label for="f-{{ name }}">{{ label }}</label>
+  <input class="input" id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value or '' }}" {% if required %}required{% endif %} {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %} {% if errors.get(name) %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>
+  {% if errors.get(name) %}<span class="field__error" id="e-{{ name }}">{{ errors[name] }}</span>{% endif %}
+</div>
+{%- endmacro %}
