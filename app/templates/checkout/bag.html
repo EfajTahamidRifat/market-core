@@ -1,0 +1,58 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Your bag &middot; {{ store_name }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <h1 class="page-title" data-reveal>Your bag</h1>
+  {% if not quote.lines %}
+    <div class="empty" data-reveal>
+      <h2>Your bag is empty</h2>
+      <p>Pieces you add will wait for you here.</p>
+      <p><a class="btn" href="{{ url_for('shop.listing') }}">Explore the collection</a></p>
+    </div>
+  {% else %}
+  <div class="cart">
+    <div>
+      {% for p in quote.problems %}<div class="notice notice--error">{{ p.message }}</div>{% endfor %}
+      {% for line in quote.lines %}
+      <article class="cart-line" data-reveal data-testid="bag-line">
+        <a class="cart-line__img" href="{{ url_for('shop.product', slug=line.product.slug) }}">
+          {% if images.get(line.variant.id) %}<img src="{{ images[line.variant.id] }}" alt="{{ line.product.name }}" loading="lazy">{% else %}<span class="placeholder-art">{{ line.product.name[:1] }}</span>{% endif %}
+        </a>
+        <div>
+          <h3><a href="{{ url_for('shop.product', slug=line.product.slug) }}">{{ line.product.name }}</a></h3>
+          <p class="muted small">{% for k, v in line.variant.options.items() %}{{ k|capitalize }}: {{ v }}{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>
+          {% if not line.sellable %}<p class="stock-note">Only {{ line.available }} left. Please lower the quantity.</p>{% endif %}
+          <div class="cart-line__actions">
+            <form method="post" action="{{ url_for('checkout.bag_update') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="variant_id" value="{{ line.variant.id }}">
+              <label class="visually-hidden" for="qty-{{ line.variant.id }}">Quantity</label>
+              <select class="input input--small" id="qty-{{ line.variant.id }}" name="quantity" data-autosubmit>
+                {% for n in range(1, max_qty + 1) %}<option value="{{ n }}" {% if n == line.quantity %}selected{% endif %}>{{ n }}</option>{% endfor %}
+              </select>
+              <noscript><button class="btn btn--ghost btn--small">Update</button></noscript>
+            </form>
+            <form method="post" action="{{ url_for('checkout.bag_remove') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="variant_id" value="{{ line.variant.id }}">
+              <button class="link link--under small" type="submit">Remove</button>
+            </form>
+          </div>
+        </div>
+        <div class="price">{{ line.line_total | money }}</div>
+      </article>
+      {% endfor %}
+    </div>
+    <aside class="summary" data-reveal>
+      <h2 class="h4">Summary</h2>
+      <dl>
+        <dt>Subtotal ({{ quote.item_count }} {{ 'item' if quote.item_count == 1 else 'items' }})</dt><dd>{{ quote.subtotal | money }}</dd>
+        <dt>Delivery</dt><dd class="muted">At checkout</dd>
+      </dl>
+      <a class="btn btn--block" href="{{ url_for('checkout.checkout') }}" data-testid="go-checkout">Checkout</a>
+      <p class="muted small center">Taxes and delivery are worked out at the next step.</p>
+    </aside>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

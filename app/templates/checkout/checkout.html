@@ -1,0 +1,77 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Checkout &middot; {{ store_name }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <h1 class="page-title">Checkout</h1>
+  {% if not current_user.email_verified %}
+  <div class="notice" data-testid="verify-notice">Please confirm your email address before you place an order. We sent you a link.
+    <form class="inline" method="post" action="{{ url_for('account.resend_verification') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link link--under" type="submit">Send it again</button></form>
+  </div>
+  {% endif %}
+  {% if error %}<div class="notice notice--error" role="alert">{{ error }}</div>{% endif %}
+  <form class="cart" method="post" action="{{ url_for('checkout.checkout') }}" data-testid="checkout-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    <div>
+      <h2 class="h4">1. Delivery address</h2>
+      {% if addresses %}
+        {% for a in addresses %}
+        <label class="option-card">
+          <input type="radio" name="address_id" value="{{ a.id }}" {% if address and a.id == address.id %}checked{% endif %} data-autosubmit>
+          <span><strong>{{ a.full_name }}</strong><br><span class="muted">{{ a.line1 }}{% if a.line2 %}, {{ a.line2 }}{% endif %}, {{ a.city }} {{ a.postal_code }}, {{ a.country }}</span></span>
+        </label>
+        {% endfor %}
+        <p><a class="link link--under small" href="{{ url_for('account.addresses', next=url_for('checkout.checkout')) }}">Add another address</a></p>
+      {% else %}
+        <div class="notice">You have no saved address yet. <a class="link link--under" href="{{ url_for('account.addresses', next=url_for('checkout.checkout')) }}">Add one</a> to continue.</div>
+      {% endif %}
+
+      <h2 class="h4">2. Delivery method</h2>
+      {% if methods %}
+        {% for m in methods %}
+        <label class="option-card">
+          <input type="radio" name="shipping_method" value="{{ m.code }}" {% if m.code == method_code %}checked{% endif %} data-autosubmit>
+          <span><strong>{{ m.name }}</strong><br><span class="muted">{{ m.min_days }} to {{ m.max_days }} working days</span></span>
+        </label>
+        {% endfor %}
+      {% elif address %}
+        <div class="notice">We do not deliver to this country yet.</div>
+      {% else %}
+        <p class="muted">Choose an address to see delivery options.</p>
+      {% endif %}
+
+      <h2 class="h4">3. Offer code</h2>
+      <div class="inline-row">
+        <label class="visually-hidden" for="coupon">Offer code</label>
+        <input class="input" id="coupon" name="coupon_code" value="{{ coupon or '' }}" placeholder="Code" autocomplete="off">
+        <button class="btn btn--ghost btn--small" type="submit" name="action" value="refresh">Apply</button>
+      </div>
+
+      <div class="field">
+        <label for="note">Note for us (optional)</label>
+        <textarea class="input textarea" id="note" name="note" maxlength="500" rows="3"></textarea>
+      </div>
+    </div>
+    <aside class="summary">
+      <h2 class="h4">Your order</h2>
+      {% if quote %}
+      <ul class="summary-lines">
+        {% for line in quote.lines %}
+        <li><span>{{ line.product.name }} <span class="muted">&times; {{ line.quantity }}</span><br><span class="muted small">{{ line.variant.options.values() | join(' / ') }}</span></span><span>{{ line.line_total | money }}</span></li>
+        {% endfor %}
+      </ul>
+      <dl>
+        <dt>Subtotal</dt><dd>{{ quote.subtotal | money }}</dd>
+        {% if quote.discount %}<dt>Discount{% if quote.coupon_code %} ({{ quote.coupon_code }}){% endif %}</dt><dd>&minus;{{ quote.discount | money }}</dd>{% endif %}
+        <dt>Delivery</dt><dd>{% if quote.shipping_method_code %}{{ quote.shipping | money if quote.shipping else 'Free' }}{% else %}<span class="muted">&mdash;</span>{% endif %}</dd>
+        <dt>Tax</dt><dd>{{ quote.tax | money }}</dd>
+        <dt class="total">Total</dt><dd class="total" data-testid="checkout-total">{{ quote.total | money }}</dd>
+      </dl>
+      <input type="hidden" name="expected_total" value="{{ quote.total }}">
+      {% endif %}
+      <button class="btn btn--block" type="submit" name="action" value="place" {% if not address or not methods or not current_user.email_verified %}disabled{% endif %} data-testid="place-order">Continue to payment</button>
+      <p class="muted small center">You will not be charged until you confirm on the next step.</p>
+    </aside>
+  </form>
+</section>
+{% endblock %}

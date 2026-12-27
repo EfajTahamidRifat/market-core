@@ -1,0 +1,32 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Payment &middot; {{ store_name }}{% endblock %}
+{% block content %}
+<section class="wrap narrow">
+  <p class="eyebrow">Order {{ order.number }}</p>
+  <h1 class="page-title">Payment</h1>
+  <p class="muted">Total to pay: <strong data-testid="pay-total">{{ order.grand_total | money(order.currency) }}</strong></p>
+  <div class="payment-box" id="payment" data-provider="{{ provider }}" data-client-secret="{{ client_secret or '' }}" data-publishable-key="{{ publishable_key or '' }}" data-return-url="{{ return_url }}">
+    {% if provider == 'stripe' %}
+      <div id="payment-element"><span class="spinner" aria-hidden="true"></span> <span class="muted">Loading secure payment form</span></div>
+      <button class="btn btn--block mt" id="pay-button" type="button">Pay {{ order.grand_total | money(order.currency) }}</button>
+    {% elif simulate %}
+      <p><strong>Test mode.</strong> No real card is needed. This runs the same signed webhook path that Stripe uses.</p>
+      <form method="post" action="{{ url_for('checkout.simulate_payment', number=order.number) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="inline-row">
+          <button class="btn" name="outcome" value="succeeded" data-testid="simulate-pay">Pay {{ order.grand_total | money(order.currency) }}</button>
+          <button class="btn btn--ghost" name="outcome" value="failed">Simulate a declined card</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="muted">Payments are not configured for this store.</p>
+    {% endif %}
+    <p class="field__error" id="payment-error" role="alert"></p>
+  </div>
+  <p class="muted small mt">Card details go straight to Stripe and never touch our servers.</p>
+</section>
+{% endblock %}
+{% block page_scripts %}
+  {% if provider == 'stripe' %}<script src="https://js.stripe.com/v3/" defer></script>{% endif %}
+  <script src="{{ url_for('static', filename='js/checkout.js') }}" defer></script>
+{% endblock %}
