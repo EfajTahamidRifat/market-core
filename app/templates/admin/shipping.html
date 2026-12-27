@@ -1,0 +1,55 @@
+{% extends "layouts/admin.html" %}
+{% from "admin/_macros.html" import hidden_csrf %}
+{% block page_title %}Shipping and tax{% endblock %}
+{% block content %}
+<section class="panel table-wrap">
+  <h3>Delivery methods</h3>
+  <table class="table">
+    <thead><tr><th>Name</th><th>Countries</th><th>Price</th><th>Days</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for m in methods %}
+      <tr><td>{{ m.name }} <span class="muted small">{{ m.code }}</span></td><td>{{ m.countries | join(', ') or 'All' }}</td>
+        <td>{{ m.base_rate | money }}{% if m.per_item_rate %} + {{ m.per_item_rate | money }}/item{% endif %}{% if m.free_over %}<br><span class="muted small">free over {{ m.free_over | money }}</span>{% endif %}</td>
+        <td>{{ m.min_days }}&ndash;{{ m.max_days }}</td>
+        <td>{% if m.is_active %}<span class="badge badge--ok">On</span>{% else %}<span class="badge">Off</span>{% endif %}</td>
+        <td><form method="post" action="{{ url_for('admin.shipping_toggle', method_id=m.id) }}">{{ hidden_csrf() }}<button class="link link--under small">{{ 'Turn off' if m.is_active else 'Turn on' }}</button></form></td></tr>
+    {% else %}<tr><td colspan="6" class="muted">No delivery methods yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <h3 class="mt">Add a method</h3>
+  <form class="form-row" method="post">
+    {{ hidden_csrf() }}<input type="hidden" name="form" value="method">
+    <div class="field"><label for="m-code">Code</label><input class="input" id="m-code" name="code" required></div>
+    <div class="field"><label for="m-name">Name</label><input class="input" id="m-name" name="name" required></div>
+    <div class="field"><label for="m-c">Countries (US, CA)</label><input class="input" id="m-c" name="countries"></div>
+    <div class="field"><label for="m-base">Base price</label><input class="input" id="m-base" name="base_rate" inputmode="decimal" required></div>
+    <div class="field"><label for="m-item">Per item</label><input class="input" id="m-item" name="per_item_rate" inputmode="decimal"></div>
+    <div class="field"><label for="m-free">Free over</label><input class="input" id="m-free" name="free_over" inputmode="decimal"></div>
+    <div class="field"><label for="m-min">Min days</label><input class="input" id="m-min" name="min_days" type="number" min="0" value="2"></div>
+    <div class="field"><label for="m-max">Max days</label><input class="input" id="m-max" name="max_days" type="number" min="0" value="5"></div>
+    <div class="field"><label>&nbsp;</label><button class="btn btn--small">Add</button></div>
+  </form>
+</section>
+<section class="panel table-wrap">
+  <h3>Tax rates</h3>
+  <table class="table">
+    <thead><tr><th>Country</th><th>Region</th><th>Name</th><th class="num">Rate</th><th>On delivery</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rates %}
+      <tr><td>{{ r.country }}</td><td>{{ r.region or 'All' }}</td><td>{{ r.name }}</td><td class="num">{{ '%.2f' % (r.rate_bp / 100) }}%</td><td>{{ 'Yes' if r.applies_to_shipping else 'No' }}</td>
+        <td><form method="post" action="{{ url_for('admin.tax_delete', rate_id=r.id) }}" data-confirm="Delete this tax rate?">{{ hidden_csrf() }}<button class="link link--under small">Delete</button></form></td></tr>
+    {% else %}<tr><td colspan="6" class="muted">No tax rates. Orders are charged no tax.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <h3 class="mt">Add or update a rate</h3>
+  <form class="form-row" method="post">
+    {{ hidden_csrf() }}<input type="hidden" name="form" value="tax">
+    <div class="field"><label for="t-c">Country</label><input class="input" id="t-c" name="country" required maxlength="2"></div>
+    <div class="field"><label for="t-r">Region (optional)</label><input class="input" id="t-r" name="region"></div>
+    <div class="field"><label for="t-n">Name</label><input class="input" id="t-n" name="name" value="Sales tax"></div>
+    <div class="field"><label for="t-rate">Rate %</label><input class="input" id="t-rate" name="rate" inputmode="decimal" required></div>
+    <div class="field"><label class="check"><input type="checkbox" name="applies_to_shipping" value="1"> Tax delivery too</label></div>
+    <div class="field"><label>&nbsp;</label><button class="btn btn--small">Save</button></div>
+  </form>
+</section>
+{% endblock %}

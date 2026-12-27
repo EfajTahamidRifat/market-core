@@ -1,0 +1,22 @@
+{% extends "layouts/admin.html" %}
+{% from "admin/_macros.html" import hidden_csrf, search %}
+{% from "partials/card.html" import pagination %}
+{% block page_title %}Customers{% endblock %}
+{% block content %}
+{{ search(q, 'Name or email') }}
+<div class="panel table-wrap">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Email</th><th>Joined</th><th class="num">Orders</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for u in customers %}
+      <tr><td>{{ u.full_name }}</td><td>{{ u.email }}</td><td>{{ u.created_at | date }}</td><td class="num">{{ counts.get(u.id, 0) }}</td>
+        <td>{% if u.is_active %}<span class="badge badge--ok">Active</span>{% else %}<span class="badge badge--bad">Disabled</span>{% endif %}</td>
+        <td>{% if can('customers:write') %}
+          <form method="post" action="{{ url_for('admin.customer_toggle', user_id=u.id, action='disable' if u.is_active else 'enable') }}" {% if u.is_active %}data-confirm="Disable {{ u.email }}? They will be signed out."{% endif %}>{{ hidden_csrf() }}<button class="link link--under small">{{ 'Disable' if u.is_active else 'Enable' }}</button></form>
+        {% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">No customers found.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pagination(page, pages) }}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "layouts/admin.html" %}
+{% from "admin/_macros.html" import hidden_csrf %}
+{% block page_title %}Coupons{% endblock %}
+{% block content %}
+<div class="two-col">
+  <section class="panel table-wrap">
+    <table class="table">
+      <thead><tr><th>Code</th><th>Discount</th><th class="num">Used</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for c in coupons %}
+        <tr><td><strong>{{ c.code }}</strong><br><span class="muted small">{{ c.description }}</span></td>
+          <td>{% if c.kind == 'percent' %}{{ c.value }}%{% elif c.kind == 'fixed' %}{{ c.value | money }}{% else %}Free delivery{% endif %}{% if c.min_subtotal %}<br><span class="muted small">over {{ c.min_subtotal | money }}</span>{% endif %}</td>
+          <td class="num">{{ c.times_redeemed }}{% if c.usage_limit %} / {{ c.usage_limit }}{% endif %}</td>
+          <td>{% if c.is_active %}<span class="badge badge--ok">Active</span>{% else %}<span class="badge">Paused</span>{% endif %}</td>
+          <td><form method="post" action="{{ url_for('admin.coupon_toggle', coupon_id=c.id) }}">{{ hidden_csrf() }}<button class="link link--under small">{{ 'Pause' if c.is_active else 'Resume' }}</button></form></td></tr>
+      {% else %}<tr><td colspan="5" class="muted">No coupons yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <form class="panel" method="post">
+    {{ hidden_csrf() }}
+    <h3>New coupon</h3>
+    <div class="field"><label for="c-code">Code</label><input class="input" id="c-code" name="code" required pattern="[A-Za-z0-9_\-]{3,40}"></div>
+    <div class="field"><label for="c-kind">Type</label><select class="input" id="c-kind" name="kind"><option value="percent">Percent off</option><option value="fixed">Amount off</option><option value="free_shipping">Free delivery</option></select></div>
+    <div class="field"><label for="c-value">Value (percent or amount)</label><input class="input" id="c-value" name="value" inputmode="decimal"></div>
+    <div class="field"><label for="c-min">Minimum order (optional)</label><input class="input" id="c-min" name="min_subtotal" inputmode="decimal"></div>
+    <div class="form-row">
+      <div class="field"><label for="c-limit">Total uses</label><input class="input" id="c-limit" name="usage_limit" type="number" min="1"></div>
+      <div class="field"><label for="c-per">Per customer</label><input class="input" id="c-per" name="per_customer_limit" type="number" min="1" value="1"></div>
+    </div>
+    <div class="field"><label for="c-desc">Description</label><input class="input" id="c-desc" name="description" maxlength="255"></div>
+    <button class="btn">Create coupon</button>
+  </form>
+</div>
+{% endblock %}

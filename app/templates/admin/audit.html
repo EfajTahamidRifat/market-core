@@ -1,0 +1,21 @@
+{% extends "layouts/admin.html" %}
+{% from "partials/card.html" import pagination %}
+{% block page_title %}Audit log{% endblock %}
+{% block content %}
+<form class="filters-bar" method="get">
+  <label class="visually-hidden" for="action">Action</label>
+  <input class="input" id="action" name="action" value="{{ action }}" placeholder="Action, e.g. order.shipped">
+  <button class="btn btn--ghost btn--small">Filter</button>
+</form>
+<div class="panel table-wrap">
+  <table class="table">
+    <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Changes</th></tr></thead>
+    <tbody>
+    {% for e in entries %}
+      <tr><td>{{ e.created_at | date('%d %b %Y %H:%M') }}</td><td>{{ actors.get(e.actor_id, 'System') }}</td><td><code>{{ e.action }}</code></td><td>{{ e.entity_type }} {{ e.entity_id }}</td><td class="muted small"><code>{{ e.changes | tojson }}</code></td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No entries.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pagination(page, pages) }}
+{% endblock %}

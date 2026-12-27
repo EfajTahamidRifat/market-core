@@ -1,0 +1,23 @@
+{% extends "layouts/admin.html" %}
+{% from "admin/_macros.html" import hidden_csrf %}
+{% from "partials/card.html" import pagination %}
+{% block page_title %}Reviews{% endblock %}
+{% block content %}
+<nav class="filters-bar" aria-label="Review status">
+  {% for s in ['pending', 'approved', 'rejected'] %}<a class="btn btn--small {{ '' if s == status else 'btn--ghost' }}" href="{{ url_for('admin.review_list', status=s) }}">{{ s | status }}</a>{% endfor %}
+</nav>
+{% for r in reviews %}
+<article class="panel">
+  <p class="small muted">{{ names.get(r.product_id, '') }} &middot; {{ r.created_at | date }} &middot; {{ r.rating }} / 5</p>
+  <h3>{{ r.title }}</h3>
+  <p>{{ r.body }}</p>
+  {% if r.status == 'pending' %}
+  <div class="inline-row">
+    <form method="post" action="{{ url_for('admin.review_decide', review_id=r.id, decision='approve') }}">{{ hidden_csrf() }}<button class="btn btn--small">Approve</button></form>
+    <form method="post" action="{{ url_for('admin.review_decide', review_id=r.id, decision='reject') }}">{{ hidden_csrf() }}<button class="btn btn--ghost btn--small">Reject</button></form>
+  </div>
+  {% endif %}
+</article>
+{% else %}<div class="panel muted">No reviews here.</div>{% endfor %}
+{{ pagination(page, pages) }}
+{% endblock %}
