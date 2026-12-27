@@ -37,6 +37,13 @@ Let's Encrypt, proxying to `127.0.0.1:8000`, or add a `listen 443 ssl` server to
 equal to the number of proxies in front of gunicorn (compose sets 1; set 2 if you add
 another proxy). Close every port except 80 and 443 in the firewall.
 
+Notes on the bundled `deploy/nginx/nginx.conf`:
+- It looks up the `web` container through Docker's DNS on each request, so recreating
+  `web` (for example `docker compose up -d --build`) does not need an nginx restart.
+- It passes the browser's full `Host` header, port included, so redirects work when
+  the site runs on a port such as `localhost:8000`. A host proxy in front of it must
+  pass the original `Host` header too.
+
 ## 4. Stripe
 In the Stripe dashboard add the endpoint `https://your-domain/api/v1/payments/webhook`
 with the events listed in `api-specification.md`, and copy its signing secret into
