@@ -1,0 +1,99 @@
+{% extends "layouts/admin.html" %}
+{% from "partials/card.html" import field %}
+{% from "admin/_macros.html" import badge, hidden_csrf %}
+{% block page_title %}{{ product.name if product else 'New product' }}{% endblock %}
+{% block actions %}{% if product %}{{ badge(product.status) }}{% if product.status == 'active' %}<a class="btn btn--ghost btn--small" href="{{ url_for('shop.product', slug=product.slug) }}">View in store</a>{% endif %}{% endif %}{% endblock %}
+{% block content %}
+<div class="two-col">
+  <form class="panel" method="post" action="{{ url_for('admin.product_edit', product_id=product.id) if product else url_for('admin.product_new') }}">
+    {{ hidden_csrf() }}
+    <h3>Details</h3>
+    {% if errors.get('__all__') %}<div class="notice notice--error">{{ errors['__all__'] }}</div>{% endif %}
+    {{ field('name', 'Name', errors, request.form.get('name') or (product.name if product else ''), required=true) }}
+    {{ field('slug', 'URL slug (optional)', errors, request.form.get('slug') or (product.slug if product else '')) }}
+    {{ field('brand', 'Brand', errors, request.form.get('brand') or (product.brand if product else '')) }}
+    <div class="field">
+      <label for="f-category">Category</label>
+      <select class="input" id="f-category" name="category_id">
+        <option value="">None</option>
+        {% for c in categories %}<option value="{{ c.id }}" {% if product and product.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field"><label for="f-description">Description</label><textarea class="input textarea" id="f-description" name="description" rows="6">{{ request.form.get('description') or (product.description if product else '') }}</textarea></div>
+    {% if product %}
+    <div class="field">
+      <label for="f-status">Status</label>
+      <select class="input" id="f-status" name="status">{% for s in ['draft', 'active', 'archived'] %}<option value="{{ s }}" {% if product.status == s %}selected{% endif %}>{{ s | status }}</option>{% endfor %}</select>
+      <span class="muted small">A product needs at least one active variant before it can go live.</span>
+    </div>
+    {% endif %}
+    <button class="btn" type="submit">{{ 'Save product' if product else 'Create product' }}</button>
+  </form>
+  {% if product %}
+  <section class="panel" id="images">
+    <h3>Images</h3>
+    <div class="thumbs">
+      {% for img in product.images %}
+      <figure>
+        <img src="{{ image_url(img) }}" alt="{{ img.alt_text }}" width="112" height="140" loading="lazy">
+        <form method="post" action="{{ url_for('admin.image_delete', image_id=img.id) }}" data-confirm="Delete this image?">
+          {{ hidden_csrf() }}<input type="hidden" name="next" value="{{ url_for('admin.product_edit', product_id=product.id) }}#images">
+          <button class="link link--under small">Delete</button>
+        </form>
+      </figure>
+      {% else %}<p class="muted small">No images yet.</p>{% endfor %}
+    </div>
+    <form class="mt" method="post" action="{{ url_for('admin.image_upload', product_id=product.id) }}" enctype="multipart/form-data">
+      {{ hidden_csrf() }}
+      <div class="field"><label for="f-file">Upload JPEG, PNG or WebP (max 5 MB)</label><input class="input" id="f-file" type="file" name="file" accept="image/jpeg,image/png,image/webp" required data-preview="preview"></div>
+      <div id="preview" class="thumbs"></div>
+      <div class="field"><label for="f-alt">Alt text</label><input class="input" id="f-alt" name="alt_text" maxlength="255"></div>
+      <div class="field"><label for="f-iv">Only for colour</label><select class="input" id="f-iv" name="variant_id"><option value="">All variants</option>{% for v in product.variants %}<option value="{{ v.id }}">{{ v.name or v.sku }}</option>{% endfor %}</select></div>
+      <button class="btn btn--ghost btn--small">Upload</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% if product %}
+<section class="panel" id="variants">
+  <h3>Variants</h3>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>SKU</th><th>Options</th><th>Price</th><th>Sale price</th><th>Active</th><th class="num">Available</th><th></th></tr></thead>
+    <tbody>
+    {% for v in product.variants %}
+      {% set item = stock.get(v.id) %}
+      <tr>
+        <td>{{ v.sku }}</td>
+        <td>{{ v.options.values() | join(' / ') }}</td>
+        <td colspan="3">
+          <form class="inline-form" method="post" action="{{ url_for('admin.variant_update', variant_id=v.id) }}">
+            {{ hidden_csrf() }}
+            <input class="input input--small" name="price" value="{{ '%.2f' % (v.price / 100) }}" aria-label="Price for {{ v.sku }}" inputmode="decimal" size="7">
+            <input class="input input--small" name="sale_price" value="{{ '%.2f' % (v.sale_price / 100) if v.sale_price else '' }}" aria-label="Sale price for {{ v.sku }}" inputmode="decimal" size="7" placeholder="none">
+            <label class="check small"><input type="checkbox" name="is_active" value="1" {% if v.is_active %}checked{% endif %}> Active</label>
+            <button class="btn btn--ghost btn--small">Save</button>
+          </form>
+        </td>
+        <td class="num">{{ (item.on_hand - item.reserved) if item else 0 }}</td>
+        <td><a class="link link--under small" href="{{ url_for('admin.inventory_history', variant_id=v.id) }}">Stock</a></td>
+      </tr>
+    {% else %}<tr><td colspan="7" class="muted">No variants yet. Add one below.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <h3 class="mt">Add a variant</h3>
+  <form class="form-row" method="post" action="{{ url_for('admin.variant_add', product_id=product.id) }}">
+    {{ hidden_csrf() }}
+    <div class="field"><label for="v-sku">SKU</label><input class="input" id="v-sku" name="sku" required maxlength="64"></div>
+    <div class="field"><label for="v-size">Size</label><input class="input" id="v-size" name="size" placeholder="M"></div>
+    <div class="field"><label for="v-color">Colour</label><input class="input" id="v-color" name="color" placeholder="Ecru"></div>
+    <div class="field"><label for="v-price">Price</label><input class="input" id="v-price" name="price" required inputmode="decimal" placeholder="120.00"></div>
+    <div class="field"><label for="v-cmp">Compare at (optional)</label><input class="input" id="v-cmp" name="compare_at_price" inputmode="decimal"></div>
+    <div class="field"><label for="v-w">Weight (g)</label><input class="input" id="v-w" name="weight_grams" type="number" min="0" value="400"></div>
+    <div class="field"><label for="v-stock">Starting stock</label><input class="input" id="v-stock" name="initial_stock" type="number" min="0" value="0"></div>
+    <div class="field"><label>&nbsp;</label><button class="btn btn--small">Add variant</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
