@@ -66,6 +66,14 @@ def user() -> User | None:
     return g.get("current_user")
 
 
+def required_user() -> User:
+    """The signed-in user, for views already behind login_required."""
+    current = g.get("current_user")
+    if current is None:
+        abort(401)
+    return current
+
+
 def safe_next(target: str | None, default: str) -> str:
     """Only allow redirects to paths on this site (no open redirects)."""
     if not target:
