@@ -1,0 +1,18 @@
+{% extends "account/_layout.html" %}
+{% from "partials/card.html" import product_card %}
+{% block title %}Wishlist &middot; {{ store_name }}{% endblock %}
+{% block account %}
+  <h1 class="page-title">Wishlist</h1>
+  {% if cards %}
+  <div class="grid grid--account">
+    {% for c in cards %}
+    <div class="wish">
+      {{ product_card(c, image_url) }}
+      <form method="post" action="{{ url_for('account.wishlist_remove', product_id=c.product.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link link--under small">Remove</button></form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><p>Nothing saved yet. Tap "Save to wishlist" on any piece.</p><a class="btn" href="{{ url_for('shop.listing') }}">Browse</a></div>
+  {% endif %}
+{% endblock %}

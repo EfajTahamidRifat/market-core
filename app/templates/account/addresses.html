@@ -1,0 +1,41 @@
+{% extends "account/_layout.html" %}
+{% from "partials/card.html" import field %}
+{% block title %}Addresses &middot; {{ store_name }}{% endblock %}
+{% block account %}
+  <h1 class="page-title">Addresses</h1>
+  {% if addresses %}
+  <div class="addresses">
+    {% for a in addresses %}
+    <div class="address-card">
+      <p><strong>{{ a.full_name }}</strong>{% if a.is_default %} <span class="badge">Default</span>{% endif %}<br>{{ a.line1 }}{% if a.line2 %}<br>{{ a.line2 }}{% endif %}<br>{{ a.city }} {{ a.region }} {{ a.postal_code }}<br>{{ a.country }}</p>
+      <div class="inline-row">
+        {% if not a.is_default %}
+        <form method="post" action="{{ url_for('account.default_address', address_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link link--under small">Make default</button></form>
+        {% endif %}
+        <form method="post" action="{{ url_for('account.delete_address', address_id=a.id) }}" data-confirm="Remove this address?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link link--under small">Remove</button></form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <h2 class="h4 mt">Add an address</h2>
+  {% if errors.get('__all__') %}<div class="notice notice--error" role="alert">{{ errors['__all__'] }}</div>{% endif %}
+  <form method="post" action="{{ url_for('account.addresses') }}" class="address-form" data-testid="address-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.values.get('next', '') }}">
+    <div class="form-row">
+      {{ field('full_name', 'Full name', errors, request.form.get('full_name') or current_user.full_name, required=true, autocomplete='name') }}
+      {{ field('phone', 'Phone', errors, request.form.get('phone'), type='tel', autocomplete='tel') }}
+    </div>
+    {{ field('line1', 'Address line 1', errors, request.form.get('line1'), required=true, autocomplete='address-line1') }}
+    {{ field('line2', 'Address line 2', errors, request.form.get('line2'), autocomplete='address-line2') }}
+    <div class="form-row">
+      {{ field('city', 'City', errors, request.form.get('city'), required=true, autocomplete='address-level2') }}
+      {{ field('region', 'State or region', errors, request.form.get('region'), autocomplete='address-level1') }}
+      {{ field('postal_code', 'Postcode', errors, request.form.get('postal_code'), autocomplete='postal-code') }}
+      {{ field('country', 'Country code (e.g. US)', errors, request.form.get('country'), required=true, autocomplete='country') }}
+    </div>
+    <label class="check"><input type="checkbox" name="is_default" value="1" {% if not addresses %}checked{% endif %}> Use as my default address</label>
+    <button class="btn" type="submit" data-testid="address-submit">Save address</button>
+  </form>
+{% endblock %}

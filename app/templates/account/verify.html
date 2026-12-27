@@ -1,0 +1,13 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Confirm email &middot; {{ store_name }}{% endblock %}
+{% block content %}
+<section class="wrap auth">
+  <h1>Confirm your email</h1>
+  <p class="muted">Press the button to confirm this email address belongs to you.</p>
+  <form method="post" action="{{ url_for('account.verify_email') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button class="btn btn--block" type="submit">Confirm email</button>
+  </form>
+</section>
+{% endblock %}

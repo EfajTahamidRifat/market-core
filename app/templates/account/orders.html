@@ -1,0 +1,7 @@
+{% extends "account/_layout.html" %}
+{% from "partials/card.html" import pagination %}
+{% block title %}Orders &middot; {{ store_name }}{% endblock %}
+{% block account %}
+  <h1 class="page-title">Orders</h1>
+  {% if orders %}{% include "account/_order_table.html" %}{{ pagination(page, pages) }}{% else %}<div class="empty"><p>No orders yet.</p></div>{% endif %}
+{% endblock %}

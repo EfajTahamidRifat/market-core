@@ -1,0 +1,22 @@
+{% extends "account/_layout.html" %}
+{% block title %}Your account &middot; {{ store_name }}{% endblock %}
+{% block account %}
+  <p class="eyebrow">Your account</p>
+  <h1 class="page-title" data-testid="account-heading">Hello, {{ (current_user.full_name or current_user.email).split(' ')[0] }}</h1>
+  {% if not current_user.email_verified %}
+  <div class="notice">
+    Please confirm your email address.
+    <form class="inline" method="post" action="{{ url_for('account.resend_verification') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="link link--under" type="submit">Send the email again</button>
+    </form>
+  </div>
+  {% endif %}
+  <h2 class="h4">Recent orders</h2>
+  {% if recent %}
+    {% include "account/_order_table.html" %}
+    <p><a class="link link--under small" href="{{ url_for('account.order_list') }}">All orders</a></p>
+  {% else %}
+    <div class="empty"><p>No orders yet.</p><a class="btn" href="{{ url_for('shop.listing') }}">Start shopping</a></div>
+  {% endif %}
+{% endblock %}

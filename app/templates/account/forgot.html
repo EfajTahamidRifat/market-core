@@ -1,0 +1,19 @@
+{% extends "layouts/shop.html" %}
+{% from "partials/card.html" import field %}
+{% block title %}Reset password &middot; {{ store_name }}{% endblock %}
+{% block content %}
+<section class="wrap auth">
+  <h1>Reset your password</h1>
+  {% if sent %}
+    <div class="notice">If an account exists for that email, a reset link is on its way. The link works for one hour.</div>
+  {% else %}
+  <p class="muted">Enter your email and we will send you a link.</p>
+  <form method="post" action="{{ url_for('account.forgot_password') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ field('email', 'Email', errors, request.form.get('email'), type='email', required=true, autocomplete='email') }}
+    <button class="btn btn--block" type="submit">Send link</button>
+  </form>
+  {% endif %}
+  <p class="small mt"><a class="link link--under" href="{{ url_for('account.login') }}">Back to sign in</a></p>
+</section>
+{% endblock %}

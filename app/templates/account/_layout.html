@@ -1,0 +1,14 @@
+{% extends "layouts/shop.html" %}
+{% block content %}
+<section class="wrap account">
+  <nav class="account-nav" aria-label="Account">
+    {% set links = [('overview', 'account.overview', 'Overview'), ('orders', 'account.order_list', 'Orders'), ('wishlist', 'account.wishlist', 'Wishlist'), ('addresses', 'account.addresses', 'Addresses'), ('profile', 'account.profile', 'Profile')] %}
+    {% for key, endpoint, label in links %}<a href="{{ url_for(endpoint) }}" {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    <form method="post" action="{{ url_for('account.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="link small upper" type="submit" data-testid="logout">Sign out</button>
+    </form>
+  </nav>
+  <div>{% block account %}{% endblock %}</div>
+</section>
+{% endblock %}

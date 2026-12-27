@@ -1,0 +1,19 @@
+{% extends "layouts/shop.html" %}
+{% from "partials/card.html" import field %}
+{% block title %}Create account &middot; {{ store_name }}{% endblock %}
+{% block content %}
+<section class="wrap auth" data-reveal>
+  <p class="eyebrow">Join us</p>
+  <h1>Create an account</h1>
+  {% if errors.get('__all__') %}<div class="notice notice--error" role="alert">{{ errors['__all__'] }}</div>{% endif %}
+  <form method="post" action="{{ url_for('account.register') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ field('full_name', 'Full name', errors, request.form.get('full_name'), required=true, autocomplete='name') }}
+    {{ field('email', 'Email', errors, request.form.get('email'), type='email', required=true, autocomplete='email') }}
+    {{ field('password', 'Password', errors, type='password', required=true, autocomplete='new-password') }}
+    <p class="muted small">At least 12 characters. A short phrase works well.</p>
+    <button class="btn btn--block" type="submit" data-testid="register-submit">Create account</button>
+  </form>
+  <p class="small mt">Already have an account? <a class="link link--under" href="{{ url_for('account.login') }}">Sign in</a></p>
+</section>
+{% endblock %}

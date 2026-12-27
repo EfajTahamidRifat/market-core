@@ -1,0 +1,15 @@
+{% extends "layouts/shop.html" %}
+{% from "partials/card.html" import field %}
+{% block title %}Choose a new password &middot; {{ store_name }}{% endblock %}
+{% block content %}
+<section class="wrap auth">
+  <h1>Choose a new password</h1>
+  {% if errors.get('__all__') %}<div class="notice notice--error" role="alert">{{ errors['__all__'] }}</div>{% endif %}
+  <form method="post" action="{{ url_for('account.reset_password') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    {{ field('new_password', 'New password', errors, type='password', required=true, autocomplete='new-password') }}
+    <button class="btn btn--block" type="submit">Save password</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "account/_layout.html" %}
+{% block title %}Order {{ order.number }} &middot; {{ store_name }}{% endblock %}
+{% block account %}
+  <p class="eyebrow">Placed {{ order.created_at | date }}</p>
+  <h1 class="page-title">Order {{ order.number }} <span class="badge">{{ order.status | status }}</span></h1>
+  {% if order.status == 'payment_pending' %}<p><a class="btn" href="{{ url_for('checkout.pay', number=order.number) }}">Complete payment</a></p>{% endif %}
+  <div class="two-col">
+    <div>
+      <h2 class="h4">Items</h2>
+      <ul class="summary-lines">
+        {% for item in order.items %}<li><span>{{ item.product_name }} <span class="muted">&times; {{ item.quantity }}</span><br><span class="muted small">{{ item.options.values() | join(' / ') }} &middot; {{ item.sku }}</span></span><span>{{ item.line_total | money(order.currency) }}</span></li>{% endfor %}
+      </ul>
+      <dl class="totals">
+        <dt>Subtotal</dt><dd>{{ order.subtotal | money(order.currency) }}</dd>
+        {% if order.discount_total %}<dt>Discount</dt><dd>&minus;{{ order.discount_total | money(order.currency) }}</dd>{% endif %}
+        <dt>Delivery ({{ order.shipping_method_name }})</dt><dd>{{ order.shipping_total | money(order.currency) }}</dd>
+        <dt>Tax</dt><dd>{{ order.tax_total | money(order.currency) }}</dd>
+        <dt class="total">Total</dt><dd class="total">{{ order.grand_total | money(order.currency) }}</dd>
+        {% if order.refunded_total %}<dt>Refunded</dt><dd>{{ order.refunded_total | money(order.currency) }}</dd>{% endif %}
+      </dl>
+    </div>
+    <div>
+      <h2 class="h4">Delivery to</h2>
+      {% set a = order.shipping_address %}
+      <p class="small">{{ a.full_name }}<br>{{ a.line1 }}{% if a.line2 %}<br>{{ a.line2 }}{% endif %}<br>{{ a.city }} {{ a.postal_code }}<br>{{ a.country }}</p>
+      {% if shipments %}
+        <h2 class="h4">Shipments</h2>
+        {% for s in shipments %}<p class="small">{{ s.carrier }} &middot; {{ s.tracking_number }} &middot; {{ s.status | status }}</p>{% endfor %}
+      {% endif %}
+      <h2 class="h4">History</h2>
+      <ol class="timeline">
+        {% for h in order.history %}<li><strong>{{ h.to_status | status }}</strong> <span class="muted">{{ h.created_at | date('%d %b %Y, %H:%M') }}</span></li>{% endfor %}
+      </ol>
+      {% if refunds %}
+        <h2 class="h4">Refunds</h2>
+        {% for r in refunds %}<p class="small">{{ r.amount | money(order.currency) }} &middot; {{ r.status | status }}</p>{% endfor %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="order-actions">
+    {% if order.status in ('pending', 'payment_pending', 'paid') %}
+    <form method="post" action="{{ url_for('account.cancel_order', number=order.number) }}" data-confirm="Cancel this order? Any payment will be refunded.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn--ghost btn--small" type="submit">Cancel order</button>
+    </form>
+    {% endif %}
+    {% if order.status in ('paid', 'processing', 'shipped', 'delivered') %}
+    <details class="details">
+      <summary>Request a refund</summary>
+      <form method="post" action="{{ url_for('account.request_refund', number=order.number) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="reason">What went wrong?</label><textarea class="input textarea" id="reason" name="reason" rows="3" maxlength="500" required></textarea></div>
+        <button class="btn btn--small" type="submit">Send request</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+{% endblock %}
