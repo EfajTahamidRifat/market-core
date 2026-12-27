@@ -63,18 +63,36 @@ def _top_categories() -> list[Category]:
 def home():
     newest, _ = paginate(queries.filtered_products(ProductQuery(sort="newest")), 1, 8)
     collections = []
-    for category in _top_categories()[:3]:
-        products, _ = paginate(
+    for category in _top_categories()[:4]:
+        products, count = paginate(
             queries.filtered_products(ProductQuery(category=category.slug)), 1, 1
         )
-        cards = queries.product_cards(products)
-        image = cards[0].images[0] if cards and cards[0].images else None
-        collections.append((category, image))
+        first = queries.product_cards(products)
+        image = first[0].images[0] if first and first[0].images else None
+        collections.append((category, image, count))
     cards = queries.product_cards(newest)
-    hero = next((c.images[0] for c in cards if c.images), None)
+    # The hero shows the first collection's lead piece; the story band the newest one's detail.
+    hero_card = next(
+        (c for c in queries.product_cards(_first_products(collections)) if c.images), None
+    ) or next((c for c in cards if c.images), None)
+    story = next((c.images[-1] for c in cards if len(c.images) > 1), None)
     return render_template(
-        "shop/home.html", cards=cards, collections=collections, hero=hero, image_url=public_url
+        "shop/home.html",
+        cards=cards,
+        collections=collections,
+        hero_card=hero_card,
+        story=story,
+        image_url=public_url,
     )
+
+
+def _first_products(collections: list) -> list:
+    if not collections:
+        return []
+    products, _ = paginate(
+        queries.filtered_products(ProductQuery(category=collections[0][0].slug)), 1, 1
+    )
+    return list(products)
 
 
 def _listing(category: Category | None):
