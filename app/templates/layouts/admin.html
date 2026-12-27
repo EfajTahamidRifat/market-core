@@ -1,0 +1,42 @@
+{% extends "layouts/base.html" %}
+{% block title %}{% block page_title %}Admin{% endblock %} &middot; {{ store_name }} admin{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block body_class %}admin-body{% endblock %}
+{% block body %}
+<div class="admin">
+  <aside class="admin-side">
+    <a class="brand" href="{{ url_for('admin.dashboard') }}">{{ store_name.split(' ')[0] }}</a>
+    <nav aria-label="Admin">
+      <a href="{{ url_for('admin.dashboard') }}" {% if section == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+      {% if can('orders:read') %}<h5>Sales</h5><a href="{{ url_for('admin.order_list') }}" {% if section == 'orders' %}aria-current="page"{% endif %}>Orders</a>{% endif %}
+      {% if can('refunds:write') %}<a href="{{ url_for('admin.refund_list') }}" {% if section == 'refunds' %}aria-current="page"{% endif %}>Refunds</a>{% endif %}
+      {% if can('customers:read') %}<a href="{{ url_for('admin.customer_list') }}" {% if section == 'customers' %}aria-current="page"{% endif %}>Customers</a>{% endif %}
+      {% if can('catalog:write') %}<h5>Catalog</h5><a href="{{ url_for('admin.products') }}" {% if section == 'products' %}aria-current="page"{% endif %}>Products</a>
+      <a href="{{ url_for('admin.categories') }}" {% if section == 'categories' %}aria-current="page"{% endif %}>Categories</a>{% endif %}
+      {% if can('inventory:write') %}<a href="{{ url_for('admin.inventory_list') }}" {% if section == 'inventory' %}aria-current="page"{% endif %}>Inventory</a>{% endif %}
+      {% if can('reviews:moderate') %}<a href="{{ url_for('admin.review_list') }}" {% if section == 'reviews' %}aria-current="page"{% endif %}>Reviews</a>{% endif %}
+      <h5>Settings</h5>
+      {% if can('promotions:write') %}<a href="{{ url_for('admin.coupons') }}" {% if section == 'coupons' %}aria-current="page"{% endif %}>Coupons</a>{% endif %}
+      {% if can('shipping:write') %}<a href="{{ url_for('admin.shipping_settings') }}" {% if section == 'shipping' %}aria-current="page"{% endif %}>Shipping and tax</a>{% endif %}
+      {% if can('audit:read') %}<a href="{{ url_for('admin.audit_log') }}" {% if section == 'audit' %}aria-current="page"{% endif %}>Audit log</a>{% endif %}
+      <h5>{{ current_user.email }}</h5>
+      <a href="{{ url_for('shop.home') }}">View store</a>
+      <form method="post" action="{{ url_for('account.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link side-link" type="submit">Sign out</button>
+      </form>
+    </nav>
+  </aside>
+  <main class="admin-main" id="main">
+    <div class="admin-top">
+      <h1>{{ self.page_title() }}</h1>
+      <div class="inline-row">{% block actions %}{% endblock %}</div>
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% macro badge(status) -%}
+{% set tone = {'paid': 'ok', 'delivered': 'ok', 'active': 'ok', 'approved': 'ok', 'succeeded': 'ok', 'processing': 'warn', 'shipped': 'warn', 'requested': 'warn', 'pending': 'warn', 'payment_pending': 'warn', 'draft': 'warn', 'cancelled': 'bad', 'failed': 'bad', 'rejected': 'bad', 'refunded': 'bad', 'archived': 'bad'} %}
+<span class="badge badge--{{ tone.get(status, 'plain') }}">{{ status | status }}</span>
+{%- endmacro %}
+{% macro hidden_csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+{% macro search(q, placeholder='Search', extra=None) -%}
+<form class="filters-bar" method="get">
+  <label class="visually-hidden" for="q">Search</label>
+  <input class="input" id="q" name="q" value="{{ q or '' }}" placeholder="{{ placeholder }}">
+  {% if extra %}{{ extra }}{% endif %}
+  <button class="btn btn--ghost btn--small" type="submit">Filter</button>
+</form>
+{%- endmacro %}
