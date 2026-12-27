@@ -39,15 +39,28 @@ flowchart LR
 ```
 
 ## Quick start (Docker)
+macOS or Linux:
 ```bash
 cp .env.example .env
 docker compose up -d --build
-docker compose run --rm web flask create-admin --email admin@example.com
 docker compose run --rm web flask seed-demo     # optional demo clothing catalog
-curl http://localhost:8000/readyz
+docker compose run --rm web flask create-admin --email admin@example.com
 ```
+Windows PowerShell:
+```powershell
+copy .env.example .env
+docker compose up -d --build
+docker compose run --rm web flask seed-demo
+docker compose run --rm web flask create-admin --email admin@example.com
+```
+Run each command on its own line. `create-admin` asks for a password.
+
 Store: http://localhost:8000 &middot; Admin: http://localhost:8000/admin &middot;
+Health: http://localhost:8000/readyz &middot;
 API document: http://localhost:8000/api/v1/openapi.json
+
+New shoppers confirm their email before checkout. With the default console mail
+backend the confirmation link is in the logs: `docker compose logs worker`.
 
 ## Local development
 Requirements: Python 3.11+, PostgreSQL 16, Redis 7.
@@ -66,8 +79,8 @@ celery -A app.tasks beat --loglevel=INFO       # third terminal
 With `PAYMENT_PROVIDER=fake` no Stripe account is needed: the payment page shows a test
 button that completes the order through the same signed webhook path Stripe uses. That
 button only exists outside production and staging. New shoppers must confirm their email
-before checkout; with `MAIL_BACKEND=console` the confirmation link is printed in the
-server log. For Stripe test mode set
+before checkout; with `MAIL_BACKEND=console` and `APP_ENV=development` the email, with
+its link, is printed in the Celery worker log. For Stripe test mode set
 `PAYMENT_PROVIDER=stripe` with test keys and forward webhooks with
 `stripe listen --forward-to localhost:8000/api/v1/payments/webhook`.
 
