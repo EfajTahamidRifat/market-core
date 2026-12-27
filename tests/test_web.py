@@ -277,3 +277,45 @@ def test_session_cookie_flags(client, factory):
     cookie = resp.headers.get("Set-Cookie", "")
     assert "HttpOnly" in cookie
     assert "SameSite=Lax" in cookie
+
+
+@pytest.fixture
+def page_cache(app):
+    import redis
+
+    client = redis.Redis.from_url(app.config["REDIS_URL"])
+
+    def clear():
+        for key in client.scan_iter("page:v1:*"):
+            client.delete(key)
+
+    clear()
+    app.config["PAGE_CACHE_IN_TESTS"] = True
+    yield client
+    app.config["PAGE_CACHE_IN_TESTS"] = False
+    clear()
+
+
+def test_anonymous_pages_are_cached_with_personal_tokens(app, page_cache, catalog):
+    first, second = app.test_client(), app.test_client()
+    page_a = first.get(f"/products/{catalog.slug}").get_data(as_text=True)
+    assert list(page_cache.scan_iter("page:v1:*")), "page was not cached"
+    page_b = second.get(f"/products/{catalog.slug}").get_data(as_text=True)
+    token_a = re.search(r'name="csrf_token" value="([^"]+)"', page_a).group(1)
+    token_b = re.search(r'name="csrf_token" value="([^"]+)"', page_b).group(1)
+    assert token_a != token_b
+    assert "__mc_" not in page_a + page_b
+    # The token from a cached page works for adding to the bag, and the count updates.
+    resp = second.post(
+        "/bag/add", data={"csrf_token": token_b, "variant_id": catalog.variants[0].id}
+    )
+    assert resp.status_code == 302
+    again = second.get(f"/products/{catalog.slug}").get_data(as_text=True)
+    assert 'data-testid="cart-count">1<' in again
+
+
+def test_signed_in_pages_are_not_cached(client, page_cache, factory, catalog):
+    sign_in(client, factory.user())
+    html = client.get(f"/products/{catalog.slug}").get_data(as_text=True)
+    assert "Save to wishlist" in html
+    assert not list(page_cache.scan_iter("page:v1:*"))
