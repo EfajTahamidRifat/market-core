@@ -58,6 +58,8 @@ class Settings:
     LOCKOUT_MINUTES: int = 15
     MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024
     MAX_CONTENT_LENGTH: int = 6 * 1024 * 1024
+    PAGE_CACHE_SECONDS: int = 30
+    CATALOG_CACHE_SECONDS: int = 60
     RATELIMIT_ENABLED: bool = True
     RATELIMIT_DEFAULT: str = "300 per minute"
     TRUST_PROXY_HOPS: int = 0
@@ -97,6 +99,8 @@ class Settings:
             UPLOAD_DIR=env.get("UPLOAD_DIR", "./uploads"),
             SENTRY_DSN=env.get("SENTRY_DSN", ""),
             RESERVATION_TTL_MINUTES=_int("RESERVATION_TTL_MINUTES", 30),
+            PAGE_CACHE_SECONDS=_int("PAGE_CACHE_SECONDS", 30),
+            CATALOG_CACHE_SECONDS=_int("CATALOG_CACHE_SECONDS", 60),
             TRUST_PROXY_HOPS=_int("TRUST_PROXY_HOPS", 0),
             RATELIMIT_ENABLED=_bool(env.get("RATELIMIT_ENABLED"), True),
         )
