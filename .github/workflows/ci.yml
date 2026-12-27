@@ -141,3 +141,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build -t market-core:ci .
+      - name: Start the Compose quick start from the README
+        run: |
+          cp .env.example .env
+          docker compose up -d --build
+          for i in $(seq 1 60); do curl -fs http://localhost:8000/readyz > /dev/null && break; sleep 2; done
+          curl -fsS http://localhost:8000/readyz
+      - name: Seed demo data and create an admin
+        run: |
+          docker compose run --rm -T web flask seed-demo
+          docker compose run --rm -T web flask create-admin --email admin@example.com \
+            --password "$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')"
+      - name: Storefront, product page and images are served
+        run: |
+          curl -fsS http://localhost:8000/ -o home.html
+          curl -fsS http://localhost:8000/products/wool-overcoat -o product.html
+          image=$(grep -o '/media/products/[a-z0-9]*\.jpg' product.html | head -n 1)
+          test -n "$image"
+          curl -fsS -o /dev/null -w "%{http_code} %{content_type}\n" "http://localhost:8000$image"
+      - if: failure()
+        run: docker compose logs --tail 200
+      - if: always()
+        run: docker compose down -v
