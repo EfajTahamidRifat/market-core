@@ -15,3 +15,8 @@ All notable changes are listed here. The format follows Keep a Changelog.
 - Docker image, Compose stack, Nginx config and CI workflows.
 - 151 automated tests and a k6 load test.
 - Engineering documentation in `docs/`.
+- Server-rendered storefront and customer account with smooth, reduced-motion-aware
+  animation, and a separate admin console.
+- Cookie sessions, CSRF protection and a strict content security policy for HTML pages.
+- Demo clothing catalog with drawn product pictures.
+- Web tests and Playwright browser tests in CI.

@@ -1,7 +1,6 @@
 # Known limitations
 
 ## Product scope
-- No HTML storefront or admin UI yet; the API is ready for it.
 - No guest checkout: customers must sign in and confirm their email.
 - One currency per store; no currency conversion.
 - Shipping rates are configured by hand; no carrier rate or label APIs.
@@ -12,6 +11,14 @@
   option-matrix editor.
 - Search uses PostgreSQL full-text with the `simple` configuration (no stemming or
   typo tolerance).
+
+## Storefront and admin UI
+- Demo product pictures are drawn shapes, not photos. Real photos must be uploaded.
+- The UI is in English only and has no right-to-left layout.
+- Browser tests run in CI on Chromium only; Firefox and Safari are not tested.
+- The design has not had an accessibility audit with assistive technology users.
+- No live Stripe Payment Element run yet; the payment page is tested with the fake
+  provider only.
 
 ## Payments
 - Stripe does not open accounts for businesses registered in Bangladesh. Going live
