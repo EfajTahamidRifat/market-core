@@ -1,0 +1,18 @@
+{% extends "layouts/admin.html" %}
+{% block page_title %}Stock for {{ variant.sku }}{% endblock %}
+{% block actions %}<a class="btn btn--ghost btn--small" href="{{ url_for('admin.product_edit', product_id=variant.product_id) }}">Back to product</a>{% endblock %}
+{% block content %}
+{% if item %}
+<div class="kpis">
+  <div class="kpi"><span>On hand</span><strong>{{ item.on_hand }}</strong></div>
+  <div class="kpi"><span>Reserved</span><strong>{{ item.reserved }}</strong></div>
+  <div class="kpi"><span>Available</span><strong>{{ item.on_hand - item.reserved }}</strong></div>
+</div>
+{% endif %}
+<div class="panel table-wrap">
+  <table class="table">
+    <thead><tr><th>When</th><th>Reason</th><th class="num">On hand</th><th class="num">Reserved</th><th>Note</th></tr></thead>
+    <tbody>{% for m in moves %}<tr><td>{{ m.created_at | date('%d %b %Y %H:%M') }}</td><td>{{ m.reason | status }}</td><td class="num">{{ '%+d' % m.delta_on_hand }}</td><td class="num">{{ '%+d' % m.delta_reserved }}</td><td class="muted">{{ m.note }}</td></tr>{% else %}<tr><td colspan="5" class="muted">No movements yet.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

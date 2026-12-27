@@ -1,0 +1,32 @@
+{% extends "layouts/admin.html" %}
+{% from "partials/card.html" import pagination %}
+{% from "admin/_macros.html" import hidden_csrf %}
+{% block page_title %}Inventory{% endblock %}
+{% block actions %}<a class="btn btn--ghost btn--small" href="{{ url_for('admin.inventory_list', low=None if low == '1' else '1') }}">{{ 'Show all' if low == '1' else 'Low stock only' }}</a>{% endblock %}
+{% block content %}
+<div class="panel table-wrap">
+  <table class="table">
+    <thead><tr><th>SKU</th><th>Product</th><th class="num">On hand</th><th class="num">Reserved</th><th class="num">Available</th><th>Adjust</th></tr></thead>
+    <tbody>
+    {% for item, variant, product in rows %}
+      {% set available = item.on_hand - item.reserved %}
+      <tr>
+        <td><a class="link link--under" href="{{ url_for('admin.inventory_history', variant_id=variant.id) }}">{{ variant.sku }}</a></td>
+        <td>{{ product.name }} <span class="muted">{{ variant.options.values() | join(' / ') }}</span></td>
+        <td class="num">{{ item.on_hand }}</td><td class="num">{{ item.reserved }}</td>
+        <td class="num">{% if available <= item.low_stock_threshold %}<span class="badge badge--warn">{{ available }}</span>{% else %}{{ available }}{% endif %}</td>
+        <td>
+          <form class="inline-form" method="post" action="{{ url_for('admin.inventory_adjust', variant_id=variant.id) }}">
+            {{ hidden_csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+            <input class="input input--small" type="number" name="delta" placeholder="+10" aria-label="Change for {{ variant.sku }}" size="5">
+            <input class="input input--small" name="note" placeholder="Note" aria-label="Note" maxlength="255">
+            <button class="btn btn--ghost btn--small">Apply</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="6" class="muted">Nothing to show.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pagination(page, pages) }}
+{% endblock %}
