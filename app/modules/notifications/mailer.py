@@ -27,7 +27,13 @@ def send_email(recipient: str, subject: str, body: str) -> None:
     if backend == "memory":
         OUTBOX.append(message)
     elif backend == "console":
-        logger.info("email_console", extra={"to": recipient, "subject": subject})
+        extra = {"to": recipient, "subject": subject}
+        if cfg["APP_ENV"] == "development":
+            # Local development only: show the message so links (email confirmation,
+            # password reset) can be followed without an SMTP server. Never in
+            # staging or production, where the body holds one-time tokens.
+            extra["body"] = body
+        logger.info("email_console", extra=extra)
     elif backend == "smtp":
         with smtplib.SMTP(cfg["SMTP_HOST"], cfg["SMTP_PORT"], timeout=15) as smtp:
             if cfg["SMTP_USE_TLS"]:

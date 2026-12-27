@@ -191,3 +191,18 @@ def test_send_notification_task_retries_on_failure(app, ctx, monkeypatch):
     )
     with pytest.raises(Retry):
         tasks.send_notification_task.run(n.id)
+
+
+def test_console_mail_shows_body_only_in_development(app, ctx, caplog):
+    app.config["MAIL_BACKEND"] = "console"
+    try:
+        for env, shown in [("development", True), ("staging", False), ("production", False)]:
+            app.config["APP_ENV"] = env
+            caplog.clear()
+            with caplog.at_level("INFO"):
+                mailer.send_email("a@example.com", "Confirm", "Open /verify-email?token=abc")
+            record = next(r for r in caplog.records if r.getMessage() == "email_console")
+            assert hasattr(record, "body") is shown, env
+    finally:
+        app.config["MAIL_BACKEND"] = "memory"
+        app.config["APP_ENV"] = "development"
