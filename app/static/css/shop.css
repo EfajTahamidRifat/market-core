@@ -193,3 +193,20 @@
 .cursor { position: fixed; top: 0; left: 0; z-index: 70; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink); pointer-events: none; mix-blend-mode: difference; filter: invert(1); transition: width 300ms var(--ease), height 300ms var(--ease), margin 300ms var(--ease); }
 .cursor.is-big { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
 @media (hover: none), (prefers-reduced-motion: reduce) { .cursor { display: none; } }
+
+.shop .grid { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) { .shop .grid { grid-template-columns: repeat(2, 1fr); } }
+.buybox form + form { margin-top: var(--space-3); }
+.header-search .input { min-height: 2.3rem; width: 11rem; padding: 0.3rem 0.7rem; background: transparent; border-color: var(--line); }
+.breadcrumb { padding-top: var(--space-5); }
+.swatch.is-unavailable span { opacity: 0.45; }
+.cart-line__actions { display: flex; gap: var(--space-5); align-items: center; margin-top: var(--space-3); }
+.summary.static { position: static; }
+.order-actions { display: flex; gap: var(--space-5); align-items: flex-start; margin-top: var(--space-6); }
+.order-actions details { flex: 1; }
+.grid--account { grid-template-columns: repeat(3, 1fr); }
+.wish form { margin-top: 0.4rem; }
+.error-wrap { min-height: 80vh; display: grid; align-content: center; justify-items: start; gap: var(--space-4); }
+.error-title { font-size: var(--step-5); max-width: 16ch; }
+.account-nav form { margin-top: var(--space-4); }
+@media (max-width: 760px) { .grid--account { grid-template-columns: repeat(2, 1fr); } .cart-line { grid-template-columns: 5rem 1fr; } .cart-line > .price { grid-column: 2; } }
