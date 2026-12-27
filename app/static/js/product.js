@@ -85,5 +85,8 @@
       stockEl.textContent = "This size is sold out.";
     }
   }
+  form.addEventListener("submit", function (event) {
+    if (button.getAttribute("aria-disabled") === "true") { event.preventDefault(); }
+  });
   sync();
 })();
