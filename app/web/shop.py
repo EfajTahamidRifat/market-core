@@ -2,9 +2,22 @@
 
 from __future__ import annotations
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+import time
+from dataclasses import dataclass
+
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    g,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.common.errors import AppError
 from app.common.pagination import paginate
@@ -12,7 +25,7 @@ from app.extensions import db
 from app.modules.catalog import queries
 from app.modules.catalog import service as catalog
 from app.modules.catalog.images import public_url
-from app.modules.catalog.models import Category
+from app.modules.catalog.models import Category, Product
 from app.modules.catalog.schemas import ProductQuery
 from app.modules.inventory.service import available_map
 from app.modules.pricing.service import sale_active, unit_price
@@ -20,6 +33,7 @@ from app.modules.reviews import service as reviews
 from app.modules.reviews.models import Review
 from app.web import session as web_session
 from app.web.helpers import money
+from app.web.page_cache import cached_page
 
 bp = Blueprint("shop", __name__)
 
@@ -49,32 +63,95 @@ SORTS = [
 ]
 
 
-def _top_categories() -> list[Category]:
-    return list(
-        db.session.execute(
-            select(Category)
-            .where(Category.parent_id.is_(None), Category.is_active.is_(True))
-            .order_by(Category.position, Category.name)
-        ).scalars()
-    )
+@dataclass(frozen=True)
+class NavCategory:
+    """A small, cacheable copy of a top-level category for menus and filters."""
+
+    id: int
+    name: str
+    slug: str
+    description: str
+    subtree: tuple[int, ...]
+
+
+_CATEGORY_CACHE: dict[str, tuple[float, list[NavCategory]]] = {}
+
+
+def _top_categories() -> list[NavCategory]:
+    """Top-level categories with their subtrees. Cached briefly, since every page needs
+    them three times (header, menu, footer) and they rarely change."""
+    if "nav_categories" in g:
+        return g.nav_categories
+    ttl = 0 if current_app.testing else current_app.config.get("CATALOG_CACHE_SECONDS", 60)
+    cached = _CATEGORY_CACHE.get("top")
+    if cached and ttl and time.monotonic() - cached[0] < ttl:
+        g.nav_categories = cached[1]
+        return cached[1]
+    rows = db.session.execute(
+        select(Category.id, Category.parent_id, Category.name, Category.slug, Category.description)
+        .where(Category.is_active.is_(True))
+        .order_by(Category.position, Category.name)
+    ).all()
+    children: dict[int | None, list[int]] = {}
+    for row in rows:
+        children.setdefault(row.parent_id, []).append(row.id)
+
+    def subtree(cid: int) -> tuple[int, ...]:
+        out, stack = [], [cid]
+        while stack:
+            current = stack.pop()
+            out.append(current)
+            stack.extend(children.get(current, []))
+        return tuple(out)
+
+    top = [
+        NavCategory(r.id, r.name, r.slug, r.description, subtree(r.id))
+        for r in rows
+        if r.parent_id is None
+    ]
+    _CATEGORY_CACHE["top"] = (time.monotonic(), top)
+    g.nav_categories = top
+    return top
 
 
 @bp.get("/")
+@cached_page
 def home():
-    newest, _ = paginate(queries.filtered_products(ProductQuery(sort="newest")), 1, 8)
+    categories = _top_categories()[:4]
+    newest = list(
+        db.session.execute(queries.filtered_products(ProductQuery(sort="newest")).limit(8))
+        .scalars()
+        .all()
+    )
+    # Product counts and each category's newest piece, in two queries for all categories.
+    counts = dict(
+        db.session.execute(
+            select(Product.category_id, func.count())
+            .where(Product.status == "active")
+            .group_by(Product.category_id)
+        ).all()
+    )
+    leads: dict[int, Product] = {}
+    wanted = {cid: cat.id for cat in categories for cid in cat.subtree}
+    for product in db.session.execute(
+        select(Product)
+        .where(Product.status == "active", Product.category_id.in_(list(wanted)))
+        .order_by(Product.created_at.desc(), Product.id.desc())
+    ).scalars():
+        if product.category_id is not None:
+            leads.setdefault(wanted[product.category_id], product)
+    lead_products = [leads[c.id] for c in categories if c.id in leads]
+    all_cards = queries.product_cards(newest + [p for p in lead_products if p not in newest])
+    by_id = {c.product.id: c for c in all_cards}
+    cards = [by_id[p.id] for p in newest]
     collections = []
-    for category in _top_categories()[:4]:
-        products, count = paginate(
-            queries.filtered_products(ProductQuery(category=category.slug)), 1, 1
-        )
-        first = queries.product_cards(products)
-        image = first[0].images[0] if first and first[0].images else None
-        collections.append((category, image, count))
-    cards = queries.product_cards(newest)
-    # The hero shows the first collection's lead piece; the story band the newest one's detail.
-    hero_card = next(
-        (c for c in queries.product_cards(_first_products(collections)) if c.images), None
-    ) or next((c for c in cards if c.images), None)
+    for cat in categories:
+        lead = by_id.get(leads[cat.id].id) if cat.id in leads else None
+        image = lead.images[0] if lead and lead.images else None
+        collections.append((cat, image, sum(counts.get(cid, 0) for cid in cat.subtree)))
+    hero_card = next((by_id[p.id] for p in lead_products if by_id[p.id].images), None) or next(
+        (c for c in cards if c.images), None
+    )
     story = next((c.images[-1] for c in cards if len(c.images) > 1), None)
     return render_template(
         "shop/home.html",
@@ -84,15 +161,6 @@ def home():
         story=story,
         image_url=public_url,
     )
-
-
-def _first_products(collections: list) -> list:
-    if not collections:
-        return []
-    products, _ = paginate(
-        queries.filtered_products(ProductQuery(category=collections[0][0].slug)), 1, 1
-    )
-    return list(products)
 
 
 def _listing(category: Category | None):
@@ -123,11 +191,13 @@ def _listing(category: Category | None):
 
 
 @bp.get("/shop")
+@cached_page
 def listing():
     return _listing(None)
 
 
 @bp.get("/shop/<slug>")
+@cached_page
 def category_listing(slug: str):
     category = db.session.execute(
         select(Category).where(Category.slug == slug, Category.is_active.is_(True))
@@ -146,6 +216,7 @@ def search():
 
 
 @bp.get("/products/<slug>")
+@cached_page
 def product(slug: str):
     try:
         item = catalog.get_active_product_by_slug(slug)
@@ -173,15 +244,23 @@ def product(slug: str):
             .limit(10)
         ).scalars()
     )
-    related_products, _ = paginate(
-        queries.filtered_products(
-            ProductQuery(category=item.category.slug if item.category else None)
-        ),
-        1,
-        5,
+    related_products = (
+        list(
+            db.session.execute(
+                select(Product)
+                .where(
+                    Product.status == "active",
+                    Product.category_id == item.category_id,
+                    Product.id != item.id,
+                )
+                .order_by(Product.created_at.desc(), Product.id.desc())
+                .limit(4)
+            ).scalars()
+        )
+        if item.category_id
+        else []
     )
-    related = [c for c in queries.product_cards(related_products) if c.product.id != item.id][:4]
-    card = queries.product_cards([item])[0]
+    card, *related = queries.product_cards([item, *related_products])
     return render_template(
         "shop/product.html",
         product=item,
@@ -221,7 +300,7 @@ def add_review(slug: str):
 
 
 @bp.app_template_global()
-def nav_categories() -> list[Category]:
+def nav_categories() -> list[NavCategory]:
     return _top_categories()
 
 
