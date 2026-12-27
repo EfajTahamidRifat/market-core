@@ -149,9 +149,12 @@ jobs:
           curl -fsS http://localhost:8000/readyz
       - name: Seed demo data and create an admin
         run: |
+          ADMIN_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')"
+          echo "::add-mask::$ADMIN_PASSWORD"
+          echo "ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
           docker compose run --rm -T web flask seed-demo
           docker compose run --rm -T web flask create-admin --email admin@example.com \
-            --password "$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')"
+            --password "$ADMIN_PASSWORD"
       - name: Storefront, product page and images are served
         run: |
           curl -fsS http://localhost:8000/ -o home.html
@@ -159,6 +162,30 @@ jobs:
           image=$(grep -o '/media/products/[a-z0-9]*\.jpg' product.html | head -n 1)
           test -n "$image"
           curl -fsS -o /dev/null -w "%{http_code} %{content_type}\n" "http://localhost:8000$image"
+      - name: Redirects through nginx keep the port
+        run: |
+          # Every Location header must be relative or point back to localhost:8000.
+          check() { if grep -i '^location:' "$1" | grep -iv 'localhost:8000' | grep -iq 'http'; then
+            echo "Redirect lost the port:"; cat "$1"; exit 1; fi; }
+          curl -sS -D admin.h -o /dev/null http://localhost:8000/admin
+          check admin.h
+          final=$(curl -fsSL -o /dev/null -w '%{url_effective}' http://localhost:8000/admin)
+          echo "$final"
+          case "$final" in http://localhost:8000/login*) ;; *) exit 1 ;; esac
+          curl -fsS -c jar.txt http://localhost:8000/login -o login.html
+          token=$(grep -o 'name="csrf_token" value="[^"]*"' login.html | head -n 1 | sed 's/.*value="//; s/"$//')
+          curl -sS -b jar.txt -c jar.txt -D login.h -o /dev/null \
+            --data-urlencode "csrf_token=$token" --data-urlencode "email=admin@example.com" \
+            --data-urlencode "password=$ADMIN_PASSWORD" http://localhost:8000/login
+          grep -i '^location:' login.h
+          grep -iq '^location:.*admin' login.h
+          check login.h
+          curl -fsS -b jar.txt -o /dev/null -w "admin dashboard %{http_code}\n" http://localhost:8000/admin/
+      - name: nginx keeps working after the web container is recreated
+        run: |
+          docker compose up -d --force-recreate --no-deps web
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/readyz > /dev/null && break; sleep 2; done
+          curl -fsS -o /dev/null -w "after recreate %{http_code}\n" http://localhost:8000/
       - if: failure()
         run: docker compose logs --tail 200
       - if: always()
