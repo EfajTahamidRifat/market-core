@@ -18,9 +18,6 @@
 .kpi span { display: block; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .kpi strong { display: block; font-family: var(--serif); font-weight: 500; font-size: var(--step-3); line-height: 1.1; margin-top: 0.3rem; }
 .two-col { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-5); }
-.bars { display: flex; align-items: flex-end; gap: 4px; height: 9rem; padding-top: var(--space-3); }
-.bars div { flex: 1; background: var(--ink); min-height: 2px; border-radius: 2px 2px 0 0; opacity: 0.85; }
-.bars div:hover { background: var(--accent); }
 .admin .input, .admin .select, .admin .textarea { background: #fff; min-height: 2.6rem; }
 .admin .btn { min-height: 2.6rem; }
 .filters-bar { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: end; margin-bottom: var(--space-5); }
@@ -35,9 +32,12 @@
   .admin-side { position: static; height: auto; }
   .two-col { grid-template-columns: 1fr; }
 }
-
-/* Confirmation dialog, shared with the storefront */
-dialog.confirm { border: 0; padding: var(--space-6); max-width: 26rem; width: calc(100% - 2rem); background: var(--card); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.5); }
-dialog.confirm::backdrop { background: rgba(22, 21, 19, 0.45); backdrop-filter: blur(3px); }
-dialog.confirm[open] { animation: toast-in 400ms var(--ease) both; }
-dialog.confirm .actions { display: flex; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-5); }
+.chart { width: 100%; height: 9rem; display: block; }
+.chart rect { fill: var(--ink); opacity: 0.85; }
+.chart rect:hover { fill: var(--accent); opacity: 1; }
+.stat-list { list-style: none; margin: 0; padding: 0; font-size: var(--step--1); }
+.stat-list li { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.side-link { color: rgba(245, 241, 234, 0.72); font-size: 0.86rem; padding: 0.55rem 0; }
+.badge--plain { color: var(--muted); }
+.admin code { font-size: 0.78rem; word-break: break-all; }
+.admin .table td form + form { margin-top: 0.3rem; }
