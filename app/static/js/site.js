@@ -117,35 +117,4 @@
   document.querySelectorAll("[data-autosubmit]").forEach(function (el) {
     el.addEventListener("change", function () { el.form.submit(); });
   });
-
-  // Cursor that grows over links and product images.
-  if (!reduceMotion && window.matchMedia("(hover: hover)").matches && !document.body.classList.contains("admin-body")) {
-    var cursor = document.createElement("div");
-    cursor.className = "cursor"; cursor.setAttribute("aria-hidden", "true");
-    document.body.appendChild(cursor);
-    var cx = 0, cy = 0, tx = 0, ty = 0;
-    window.addEventListener("pointermove", function (e) { tx = e.clientX; ty = e.clientY; }, { passive: true });
-    var loop = function () {
-      cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2;
-      cursor.style.transform = "translate3d(" + cx + "px," + cy + "px,0)";
-      requestAnimationFrame(loop);
-    };
-    loop();
-    document.querySelectorAll(".card, .collection, .gallery img").forEach(function (el) {
-      el.addEventListener("pointerenter", function () { cursor.classList.add("is-big"); });
-      el.addEventListener("pointerleave", function () { cursor.classList.remove("is-big"); });
-    });
-  }
-
-  // Magnetic buttons.
-  if (!reduceMotion && window.matchMedia("(hover: hover)").matches) {
-    document.querySelectorAll("[data-magnetic]").forEach(function (el) {
-      el.addEventListener("pointermove", function (e) {
-        var r = el.getBoundingClientRect();
-        var x = (e.clientX - r.left - r.width / 2) * 0.18, y = (e.clientY - r.top - r.height / 2) * 0.28;
-        el.style.transform = "translate(" + x + "px," + y + "px)";
-      });
-      el.addEventListener("pointerleave", function () { el.style.transform = ""; });
-    });
-  }
 })();
