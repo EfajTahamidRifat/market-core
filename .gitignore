@@ -16,3 +16,4 @@ dist/
 build/
 *.egg-info/
 dump.rdb
+loadtest-users.json
