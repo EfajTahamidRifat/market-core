@@ -1,0 +1,33 @@
+{% extends "layouts/admin.html" %}
+{% from "admin/_macros.html" import badge, hidden_csrf %}
+{% from "partials/card.html" import pagination %}
+{% block page_title %}Refunds{% endblock %}
+{% block content %}
+<nav class="filters-bar" aria-label="Refund status">
+  {% for s in ['requested', 'approved', 'succeeded', 'rejected', 'failed', 'all'] %}<a class="btn btn--small {{ '' if s == status else 'btn--ghost' }}" href="{{ url_for('admin.refund_list', status=s) }}">{{ s | status }}</a>{% endfor %}
+</nav>
+<div class="panel table-wrap">
+  <table class="table">
+    <thead><tr><th>Order</th><th>Amount</th><th>Reason</th><th>Status</th><th>Decision</th></tr></thead>
+    <tbody>
+    {% for r in refunds %}
+      <tr>
+        <td><a class="link link--under" href="{{ url_for('admin.order_detail', order_id=r.order_id) }}">{{ numbers.get(r.order_id, r.order_id) }}</a></td>
+        <td>{{ r.amount | money }}</td><td class="muted">{{ r.reason }}</td><td>{{ badge(r.status) }}</td>
+        <td>
+          {% if r.status == 'requested' %}
+          <form class="inline-form" method="post" action="{{ url_for('admin.refund_decide', refund_id=r.id, decision='approve') }}" data-confirm="Approve and send this refund?">
+            {{ hidden_csrf() }}<label class="check small"><input type="checkbox" name="restock" value="1"> Restock</label><button class="btn btn--small">Approve</button>
+          </form>
+          <form class="inline-form" method="post" action="{{ url_for('admin.refund_decide', refund_id=r.id, decision='reject') }}">
+            {{ hidden_csrf() }}<input class="input input--small" name="note" placeholder="Reason" aria-label="Reason for rejecting"><button class="btn btn--ghost btn--small">Reject</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="5" class="muted">Nothing here.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pagination(page, pages) }}
+{% endblock %}

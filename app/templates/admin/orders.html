@@ -1,0 +1,26 @@
+{% extends "layouts/admin.html" %}
+{% from "admin/_macros.html" import badge %}
+{% from "partials/card.html" import pagination %}
+{% block page_title %}Orders{% endblock %}
+{% block content %}
+<form class="filters-bar" method="get">
+  <label class="visually-hidden" for="q">Search</label>
+  <input class="input" id="q" name="q" value="{{ q }}" placeholder="Order number or email">
+  <select class="input" name="status" aria-label="Status" data-autosubmit>
+    <option value="">All statuses</option>
+    {% for s in statuses %}<option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s | status }}</option>{% endfor %}
+  </select>
+  <button class="btn btn--ghost btn--small">Filter</button>
+</form>
+<div class="panel table-wrap">
+  <table class="table">
+    <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr></thead>
+    <tbody>
+    {% for o in orders %}
+      <tr><td><a class="link link--under" href="{{ url_for('admin.order_detail', order_id=o.id) }}">{{ o.number }}</a></td><td>{{ o.created_at | date('%d %b %H:%M') }}</td><td>{{ o.email }}</td><td>{{ badge(o.status) }}</td><td class="num">{{ o.grand_total | money(o.currency) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No orders found.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pagination(page, pages) }}
+{% endblock %}

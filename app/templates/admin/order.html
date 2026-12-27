@@ -1,0 +1,86 @@
+{% extends "layouts/admin.html" %}
+{% from "admin/_macros.html" import badge, hidden_csrf %}
+{% block page_title %}Order {{ order.number }}{% endblock %}
+{% block actions %}{{ badge(order.status) }}{% endblock %}
+{% block content %}
+<div class="two-col">
+  <div>
+    <section class="panel">
+      <h3>Items</h3>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Item</th><th>SKU</th><th class="num">Qty</th><th class="num">Total</th></tr></thead>
+        <tbody>{% for i in order.items %}<tr><td>{{ i.product_name }} <span class="muted">{{ i.options.values() | join(' / ') }}</span></td><td>{{ i.sku }}</td><td class="num">{{ i.quantity }}</td><td class="num">{{ i.line_total | money(order.currency) }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <dl class="totals mt">
+        <dt>Subtotal</dt><dd>{{ order.subtotal | money(order.currency) }}</dd>
+        {% if order.discount_total %}<dt>Discount {{ order.coupon_code or '' }}</dt><dd>&minus;{{ order.discount_total | money(order.currency) }}</dd>{% endif %}
+        <dt>Delivery ({{ order.shipping_method_name }})</dt><dd>{{ order.shipping_total | money(order.currency) }}</dd>
+        <dt>Tax</dt><dd>{{ order.tax_total | money(order.currency) }}</dd>
+        <dt class="total">Total</dt><dd class="total">{{ order.grand_total | money(order.currency) }}</dd>
+        <dt>Refunded</dt><dd>{{ order.refunded_total | money(order.currency) }}</dd>
+      </dl>
+    </section>
+    <section class="panel">
+      <h3>Payments</h3>
+      {% for p in payments %}<p class="small">{{ p.provider }} &middot; {{ p.provider_payment_id }} &middot; {{ p.amount | money(p.currency) }} &middot; {{ badge(p.status) }}{% if p.last_error %} <span class="muted">{{ p.last_error }}</span>{% endif %}</p>{% else %}<p class="muted small">No payments.</p>{% endfor %}
+      {% if events %}<h3 class="mt">Webhook events</h3>
+      <ul class="stat-list">{% for e in events %}<li><span>{{ e.event_type }} <span class="muted">{{ e.created_at | date('%d %b %H:%M') }}</span></span><strong>{{ e.outcome }}</strong></li>{% endfor %}</ul>{% endif %}
+      {% if refunds %}<h3 class="mt">Refunds</h3>
+      {% for r in refunds %}<p class="small">{{ r.amount | money(order.currency) }} &middot; {{ badge(r.status) }} &middot; <span class="muted">{{ r.reason }}</span></p>{% endfor %}{% endif %}
+    </section>
+    <section class="panel">
+      <h3>History</h3>
+      <ol class="timeline">{% for h in order.history %}<li><strong>{{ h.to_status | status }}</strong> <span class="muted">{{ h.created_at | date('%d %b %Y %H:%M') }}</span>{% if h.note %}<br><span class="muted">{{ h.note }}</span>{% endif %}</li>{% endfor %}</ol>
+    </section>
+  </div>
+  <div>
+    <section class="panel">
+      <h3>Customer</h3>
+      {% set a = order.shipping_address %}
+      <p class="small">{{ order.email }}<br><br>{{ a.full_name }}<br>{{ a.line1 }}{% if a.line2 %}<br>{{ a.line2 }}{% endif %}<br>{{ a.city }} {{ a.region }} {{ a.postal_code }}<br>{{ a.country }}{% if a.phone %}<br>{{ a.phone }}{% endif %}</p>
+      {% if order.customer_note %}<p class="small"><strong>Note:</strong> {{ order.customer_note }}</p>{% endif %}
+      {% for s in shipments %}<p class="small">Shipped with {{ s.carrier }} &middot; {{ s.tracking_number }}</p>{% endfor %}
+    </section>
+    {% if can('orders:write') %}
+    <section class="panel">
+      <h3>Fulfilment</h3>
+      {% if order.status == 'paid' %}
+      <form method="post" action="{{ url_for('admin.order_action', order_id=order.id) }}">{{ hidden_csrf() }}<button class="btn btn--small btn--block" name="action" value="processing" data-testid="mark-processing">Start processing</button></form>
+      {% endif %}
+      {% if order.status in ('paid', 'processing') %}
+      <form class="mt" method="post" action="{{ url_for('admin.order_action', order_id=order.id) }}">
+        {{ hidden_csrf() }}<input type="hidden" name="action" value="ship">
+        <div class="field"><label for="carrier">Carrier</label><input class="input" id="carrier" name="carrier" required maxlength="60"></div>
+        <div class="field"><label for="tracking">Tracking number</label><input class="input" id="tracking" name="tracking_number" required maxlength="100"></div>
+        <div class="field"><label for="turl">Tracking link (https)</label><input class="input" id="turl" name="tracking_url" type="url" maxlength="500"></div>
+        <button class="btn btn--small btn--block">Mark as shipped</button>
+      </form>
+      {% endif %}
+      {% if order.status == 'shipped' %}
+      <form method="post" action="{{ url_for('admin.order_action', order_id=order.id) }}">{{ hidden_csrf() }}<button class="btn btn--small btn--block" name="action" value="deliver">Mark as delivered</button></form>
+      {% endif %}
+      {% if order.status in ('pending', 'payment_pending', 'paid', 'processing') %}
+      <form class="mt" method="post" action="{{ url_for('admin.order_action', order_id=order.id) }}" data-confirm="Cancel order {{ order.number }}? Paid orders are refunded in full.">
+        {{ hidden_csrf() }}<input type="hidden" name="action" value="cancel">
+        <div class="field"><label for="reason">Reason</label><input class="input" id="reason" name="reason" maxlength="255"></div>
+        <button class="btn btn--danger btn--small btn--block">Cancel order</button>
+      </form>
+      {% endif %}
+      {% if order.status in ('delivered', 'cancelled', 'refunded') %}<p class="muted small">No more steps for this order.</p>{% endif %}
+    </section>
+    {% endif %}
+    {% if can('refunds:write') and order.refundable_amount > 0 %}
+    <section class="panel">
+      <h3>Refund</h3>
+      <form method="post" action="{{ url_for('admin.refund_issue', order_id=order.id) }}" data-confirm="Send this refund to the customer's card?">
+        {{ hidden_csrf() }}
+        <div class="field"><label for="amount">Amount (up to {{ order.refundable_amount | money(order.currency) }})</label><input class="input" id="amount" name="amount" inputmode="decimal" required></div>
+        <div class="field"><label for="rreason">Reason</label><input class="input" id="rreason" name="reason" maxlength="500"></div>
+        <label class="check small"><input type="checkbox" name="restock" value="1"> Put items back in stock</label>
+        <button class="btn btn--ghost btn--small btn--block mt">Issue refund</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
