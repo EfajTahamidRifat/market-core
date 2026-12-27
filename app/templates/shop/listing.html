@@ -2,7 +2,7 @@
 {% from "partials/card.html" import product_card, pagination %}
 {% block title %}{{ category.name if category else ('Search: ' ~ query.q if query.q else 'Shop all') }} — {{ store_name }}{% endblock %}
 {% block content %}
-<section class="wrap section--tight">
+<section class="wrap listing-head">
   <p class="eyebrow">{{ 'Collection' if category else ('Search' if query.q else 'The shop') }}</p>
   <h1 data-reveal>{% if category %}{{ category.name }}{% elif query.q %}“{{ query.q }}”{% else %}Shop <em>all</em>{% endif %}</h1>
   {% if category and category.description %}<p class="muted">{{ category.description }}</p>{% endif %}

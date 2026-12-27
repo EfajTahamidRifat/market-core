@@ -13,7 +13,7 @@
   <div class="card__title">{{ c.product.name }}</div>
   <div class="card__meta">
     <span class="price {{ 'price--sale' if c.on_sale }}">{% if c.compare_at %}<s>{{ c.compare_at | money }}</s>{% endif %}{{ c.price_from | money }}</span>
-    {% if c.colors|length > 1 %}<span class="muted">{{ c.colors|length }} colours</span>{% endif %}
+    {% if c.colors %}<span class="dots"><span class="visually-hidden">Colours: {{ c.colors|join(', ') }}</span>{% for col in c.colors[:5] %}<i class="dot dot--{{ col|lower }}" aria-hidden="true"></i>{% endfor %}</span>{% endif %}
   </div>
 </a>
 {%- endmacro %}
