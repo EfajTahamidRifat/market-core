@@ -1,6 +1,6 @@
 # Security review
 
-Date: 2026-12-26. This is a self-review by the project author with automated tools.
+Date: 2026-12-27. This is a self-review by the project author with automated tools.
 It is not an independent audit.
 
 ## Automated checks (all run in CI on every push)
@@ -10,7 +10,8 @@ It is not an independent audit.
 | bandit 1.9.4 | `app` | No findings (asserts replaced with explicit checks) |
 | mypy 2.5 | `app` | No findings |
 | pip-audit 2.10.1 | `requirements.txt` | 1 known issue, see below |
-| pytest | 151 tests incl. access-control matrix and adversarial cases | All pass |
+| pytest | 168 tests incl. access-control matrix, adversarial cases and web security checks | All pass |
+| Playwright | 5 browser journeys; fail on any CSP violation in the console | Run in CI |
 
 ## Known dependency issue
 **Pillow 13.0.0, CVE-2026-137940**: an integer overflow in `ImageMath` divide and modulo
@@ -40,4 +41,4 @@ upgrade as soon as Pillow publishes a fix.
 - OWASP ZAP: a manual workflow exists (`.github/workflows/zap-baseline.yml`) but has not
   been run yet.
 - No penetration test or third-party audit.
-- The future HTML UI will need its own review (cookie sessions, CSRF, template escaping).
+- The HTML UI had a self-review only (sessions, CSRF, CSP, escaping, redirects); see `web-ui.md`.
