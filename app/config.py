@@ -39,6 +39,7 @@ class Settings:
     PAYMENT_PROVIDER: str
     STRIPE_SECRET_KEY: str
     STRIPE_WEBHOOK_SECRET: str
+    STRIPE_PUBLISHABLE_KEY: str
     MAIL_BACKEND: str
     MAIL_FROM: str
     SMTP_HOST: str
@@ -61,6 +62,11 @@ class Settings:
     RATELIMIT_DEFAULT: str = "300 per minute"
     TRUST_PROXY_HOPS: int = 0
     SQLALCHEMY_TRACK_MODIFICATIONS: bool = False
+    SESSION_COOKIE_NAME: str = "mc_session"
+    SESSION_COOKIE_HTTPONLY: bool = True
+    SESSION_COOKIE_SAMESITE: str = "Lax"
+    SESSION_COOKIE_SECURE: bool = False
+    PERMANENT_SESSION_LIFETIME: int = 12 * 3600
 
     @classmethod
     def from_env(cls, overrides: dict | None = None) -> Settings:
@@ -80,6 +86,7 @@ class Settings:
             PAYMENT_PROVIDER=env.get("PAYMENT_PROVIDER", "fake"),
             STRIPE_SECRET_KEY=env.get("STRIPE_SECRET_KEY", ""),
             STRIPE_WEBHOOK_SECRET=env.get("STRIPE_WEBHOOK_SECRET", ""),
+            STRIPE_PUBLISHABLE_KEY=env.get("STRIPE_PUBLISHABLE_KEY", ""),
             MAIL_BACKEND=env.get("MAIL_BACKEND", "console"),
             MAIL_FROM=env.get("MAIL_FROM", "no-reply@example.com"),
             SMTP_HOST=env.get("SMTP_HOST", ""),
@@ -109,7 +116,11 @@ class Settings:
                 raise ConfigError("SECRET_KEY must be at least 32 characters in production")
             if self.PAYMENT_PROVIDER != "stripe":
                 raise ConfigError("PAYMENT_PROVIDER must be 'stripe' in production")
-            if not self.STRIPE_SECRET_KEY or not self.STRIPE_WEBHOOK_SECRET:
+            if not (
+                self.STRIPE_SECRET_KEY
+                and self.STRIPE_WEBHOOK_SECRET
+                and self.STRIPE_PUBLISHABLE_KEY
+            ):
                 raise ConfigError("Stripe keys are required in production")
             if not self.PUBLIC_BASE_URL.startswith("https://"):
                 raise ConfigError("PUBLIC_BASE_URL must use https in production")
@@ -117,6 +128,7 @@ class Settings:
                 raise ConfigError("Rate limiting cannot be disabled in production")
             if self.RATELIMIT_STORAGE_URI.startswith("memory://"):
                 raise ConfigError("Use Redis for rate limit storage in production")
+            self.SESSION_COOKIE_SECURE = True
         elif not self.SECRET_KEY:
             # Random per process: sessions do not survive restarts, which is fine for dev.
             self.SECRET_KEY = secrets.token_urlsafe(32)
