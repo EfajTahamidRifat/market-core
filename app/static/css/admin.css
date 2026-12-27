@@ -1,0 +1,43 @@
+/* Admin console: calm, dense and quick to scan. Builds on base.css and components.css. */
+
+.admin { display: grid; grid-template-columns: 15rem 1fr; min-height: 100vh; background: #f3f1ed; }
+.admin-side { background: var(--ink); color: var(--paper); padding: var(--space-6) var(--space-5); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.admin-side .brand { display: block; color: var(--paper); font-size: 1.5rem; margin-bottom: var(--space-6); justify-self: start; }
+.admin-side nav a { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; margin: 0 -0.7rem; border-radius: 4px; color: rgba(245, 241, 234, 0.72); font-size: 0.86rem; transition: background 200ms, color 200ms; }
+.admin-side nav a:hover { background: rgba(255, 255, 255, 0.06); color: var(--paper); }
+.admin-side nav a[aria-current="page"] { background: rgba(255, 255, 255, 0.1); color: var(--paper); }
+.admin-side h5 { font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(245, 241, 234, 0.4); margin: var(--space-5) 0 var(--space-2); font-weight: 500; }
+.admin-main { padding: var(--space-6) clamp(1rem, 3vw, 2.5rem) var(--space-8); min-width: 0; }
+.admin-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--space-6); flex-wrap: wrap; }
+.admin-top h1 { font-size: var(--step-3); margin: 0; }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: var(--space-5); margin-bottom: var(--space-5); }
+.panel h2 { font-size: var(--step-2); }
+.panel h3 { font-family: var(--sans); font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
+.kpi { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: var(--space-5); }
+.kpi span { display: block; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.kpi strong { display: block; font-family: var(--serif); font-weight: 500; font-size: var(--step-3); line-height: 1.1; margin-top: 0.3rem; }
+.two-col { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-5); }
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 9rem; padding-top: var(--space-3); }
+.bars div { flex: 1; background: var(--ink); min-height: 2px; border-radius: 2px 2px 0 0; opacity: 0.85; }
+.bars div:hover { background: var(--accent); }
+.admin .input, .admin .select, .admin .textarea { background: #fff; min-height: 2.6rem; }
+.admin .btn { min-height: 2.6rem; }
+.filters-bar { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: end; margin-bottom: var(--space-5); }
+.filters-bar .field { margin: 0; }
+.thumbs { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.thumbs figure { margin: 0; width: 7rem; }
+.thumbs img { aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; background: var(--paper-2); }
+.inline-form { display: inline-flex; gap: 0.4rem; align-items: center; }
+.admin-mobile-bar { display: none; }
+@media (max-width: 960px) {
+  .admin { grid-template-columns: 1fr; }
+  .admin-side { position: static; height: auto; }
+  .two-col { grid-template-columns: 1fr; }
+}
+
+/* Confirmation dialog, shared with the storefront */
+dialog.confirm { border: 0; padding: var(--space-6); max-width: 26rem; width: calc(100% - 2rem); background: var(--card); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.5); }
+dialog.confirm::backdrop { background: rgba(22, 21, 19, 0.45); backdrop-filter: blur(3px); }
+dialog.confirm[open] { animation: toast-in 400ms var(--ease) both; }
+dialog.confirm .actions { display: flex; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-5); }
