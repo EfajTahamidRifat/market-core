@@ -1,0 +1,49 @@
+{% extends "layouts/shop.html" %}
+{% from "partials/card.html" import product_card, pagination %}
+{% block title %}{{ category.name if category else ('Search: ' ~ query.q if query.q else 'Shop all') }} — {{ store_name }}{% endblock %}
+{% block content %}
+<section class="wrap section--tight">
+  <p class="eyebrow">{{ 'Collection' if category else ('Search' if query.q else 'The shop') }}</p>
+  <h1 data-reveal>{% if category %}{{ category.name }}{% elif query.q %}“{{ query.q }}”{% else %}Shop <em>all</em>{% endif %}</h1>
+  {% if category and category.description %}<p class="muted">{{ category.description }}</p>{% endif %}
+</section>
+<section class="wrap shop">
+  <aside class="filters" aria-label="Filters">
+    <h4>Categories</h4>
+    <a href="{{ url_for('shop.listing') }}" {% if not category %}aria-current="true"{% endif %}>All</a>
+    {% for c in categories %}
+      <a href="{{ url_for('shop.category_listing', slug=c.slug) }}" {% if category and category.id == c.id %}aria-current="true"{% endif %}>{{ c.name }}</a>
+    {% endfor %}
+    <h4>Price</h4>
+    {% set base = request.path %}
+    <a href="{{ base }}?{{ dict(request.args.to_dict(), max_price=10000, page=1) | urlencode }}" {% if query.max_price == 10000 %}aria-current="true"{% endif %}>Under $100</a>
+    <a href="{{ base }}?{{ dict(request.args.to_dict(), min_price=10000, max_price=20000, page=1) | urlencode }}" {% if query.min_price == 10000 %}aria-current="true"{% endif %}>$100 – $200</a>
+    <a href="{{ base }}?{{ dict(request.args.to_dict(), min_price=20000, page=1) | urlencode }}" {% if query.min_price == 20000 and not query.max_price %}aria-current="true"{% endif %}>Over $200</a>
+    <h4>Availability</h4>
+    <a href="{{ base }}?{{ dict(request.args.to_dict(), in_stock='true', page=1) | urlencode }}" {% if query.in_stock %}aria-current="true"{% endif %}>In stock only</a>
+    {% if request.args %}<p><a class="link link--under" href="{{ base }}">Clear filters</a></p>{% endif %}
+  </aside>
+  <div>
+    <form class="toolbar" method="get" action="{{ request.path }}">
+      {% for k, v in request.args.items() if k not in ('sort', 'page') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <span class="muted" data-testid="result-count">{{ total }} {{ 'piece' if total == 1 else 'pieces' }}</span>
+      <label class="visually-hidden" for="sort">Sort by</label>
+      <select class="select" id="sort" name="sort" data-autosubmit>
+        {% if query.q %}<option value="relevance" {% if query.sort == 'relevance' %}selected{% endif %}>Best match</option>{% endif %}
+        {% for value, label in sorts %}<option value="{{ value }}" {% if query.sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn--small" type="submit">Sort</button></noscript>
+    </form>
+    {% if cards %}
+      <div class="grid">{% for c in cards %}{{ product_card(c, image_url) }}{% endfor %}</div>
+      {{ pagination(query.page, pages) }}
+    {% else %}
+      <div class="empty">
+        <h3>Nothing matches yet</h3>
+        <p>Try another search or clear the filters.</p>
+        <a class="btn btn--ghost" href="{{ url_for('shop.listing') }}">See all pieces</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

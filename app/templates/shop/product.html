@@ -1,0 +1,93 @@
+{% extends "layouts/shop.html" %}
+{% from "partials/card.html" import product_card %}
+{% block title %}{{ product.name }} — {{ store_name }}{% endblock %}
+{% block description %}{{ product.description[:150] }}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <nav class="eyebrow breadcrumb" aria-label="Breadcrumb">
+    <a class="link" href="{{ url_for('shop.listing') }}">Shop</a>
+    {% if product.category %} / <a class="link" href="{{ url_for('shop.category_listing', slug=product.category.slug) }}">{{ product.category.name }}</a>{% endif %}
+  </nav>
+  <div class="pdp">
+    <div class="gallery">
+      {% for img in product.images %}
+        <figure data-reveal="clip"><img src="{{ image_url(img) }}" alt="{{ img.alt_text or product.name }}" width="{{ img.width }}" height="{{ img.height }}" {% if not loop.first %}loading="lazy"{% endif %}></figure>
+      {% else %}
+        <figure><span class="placeholder-art">{{ product.name[:1] }}</span></figure>
+      {% endfor %}
+    </div>
+    <div class="buybox">
+      {% if product.brand %}<p class="eyebrow">{{ product.brand }}</p>{% endif %}
+      <h1>{{ product.name }}</h1>
+      <span class="price" data-price>{% if card.compare_at %}<s>{{ card.compare_at | money }}</s><span class="price--sale">{{ card.price_from | money }}</span>{% else %}{{ card.price_from | money }}{% endif %}</span>
+      {% if card.rating[1] %}<p><span class="stars" aria-label="{{ card.rating[0] }} out of 5">{{ card.rating[0] | stars }}</span> <a class="link muted" href="#reviews">{{ card.rating[1] }} review{{ 's' if card.rating[1] != 1 }}</a></p>{% endif %}
+
+      <form id="buy-form" method="post" action="{{ url_for('checkout.bag_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div id="option-groups"></div>
+        <div class="field">
+          <label for="variant">Choose an option</label>
+          <select class="select" id="variant" name="variant_id" required>
+            {% for v in variants %}
+              <option value="{{ v.id }}" {% if stock[v.id] <= 0 %}disabled{% endif %}>{{ v.name or v.sku }}{% if stock[v.id] <= 0 %} — sold out{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <p class="stock-note" data-stock aria-live="polite"></p>
+        <input type="hidden" name="quantity" value="1">
+        <button class="btn btn--block" type="submit" data-testid="add-to-bag" {% if not card.in_stock %}aria-disabled="true"{% endif %}>{{ 'Add to bag' if card.in_stock else 'Sold out' }}</button>
+      </form>
+      {% if current_user %}
+      <form method="post" action="{{ url_for('account.wishlist_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <button class="btn btn--ghost btn--block" type="submit">Save to wishlist</button>
+      </form>
+      {% endif %}
+
+      <div class="details">
+        <details open><summary>Description</summary><div>{{ product.description | e | replace('\n', '<br>'|safe) }}</div></details>
+        <details><summary>Delivery and returns</summary><div>Delivery in 2 to 5 working days. Free returns within 30 days, unworn and with tags.</div></details>
+        <details><summary>Care</summary><div>Wash cool, dry flat, iron on low. Our fabrics soften with every wash.</div></details>
+      </div>
+    </div>
+  </div>
+
+  <section class="section--tight" id="reviews" aria-labelledby="reviews-title">
+    <div class="section__head"><h2 id="reviews-title">Reviews</h2></div>
+    {% for r in reviews %}
+      <article class="review">
+        <div class="stars" aria-label="{{ r.rating }} out of 5">{{ r.rating | stars }}</div>
+        {% if r.title %}<h4>{{ r.title }}</h4>{% endif %}
+        <p>{{ r.body }}</p>
+        <p class="muted eyebrow">{{ r.created_at | date }}</p>
+      </article>
+    {% else %}
+      <p class="muted">No reviews yet.</p>
+    {% endfor %}
+    {% if current_user %}
+      <details class="details"><summary>Write a review</summary>
+        <form method="post" action="{{ url_for('shop.add_review', slug=product.slug) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label for="rating">Rating</label>
+            <select class="select" id="rating" name="rating">{% for n in [5,4,3,2,1] %}<option value="{{ n }}">{{ n }} star{{ 's' if n > 1 }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="title">Title</label><input class="input" id="title" name="title" maxlength="120"></div>
+          <div class="field"><label for="body">Your review</label><textarea class="textarea" id="body" name="body" maxlength="5000"></textarea></div>
+          <p class="muted">Only customers who received this piece can review it.</p>
+          <button class="btn" type="submit">Submit review</button>
+        </form>
+      </details>
+    {% endif %}
+  </section>
+
+  {% if related %}
+  <section class="section" aria-labelledby="related-title">
+    <div class="section__head"><h2 id="related-title">You may also <em>like</em></h2></div>
+    <div class="grid">{% for c in related %}{{ product_card(c, image_url) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+<script type="application/json" id="variant-data">{{ variant_data | tojson }}</script>
+<script type="application/json" id="color-map">{{ color_map | tojson }}</script>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/product.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "layouts/shop.html" %}
+{% from "partials/card.html" import product_card %}
+{% block title %}{{ store_name }} — Considered clothing{% endblock %}
+{% block content %}
+<section class="hero wrap" aria-labelledby="hero-title">
+  {% if hero %}
+  <div class="hero__media"><img src="{{ image_url(hero) }}" alt="" data-parallax width="{{ hero.width }}" height="{{ hero.height }}"></div>
+  {% endif %}
+  <div class="hero__grid">
+    <h1 class="hero__title" id="hero-title">
+      <span class="line"><span>Quiet pieces,</span></span>
+      <span class="line"><span><em>made</em> to stay</span></span>
+      <span class="line"><span>with you.</span></span>
+    </h1>
+    <div class="hero__aside">
+      <p class="eyebrow">Autumn / Winter collection</p>
+      <p>Honest fabrics, careful tailoring and colours that age well. Designed in small runs, never rushed.</p>
+      <a class="btn" href="{{ url_for('shop.listing') }}" data-magnetic>Explore the collection</a>
+    </div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee__track">
+    {% for _ in range(2) %}
+      <span>Organic cotton</span><span>Merino wool</span><span>Japanese denim</span><span>Linen blends</span><span>Made in small runs</span><span>Free returns</span>
+    {% endfor %}
+  </div>
+</div>
+
+{% if collections %}
+<section class="section wrap" aria-labelledby="collections-title">
+  <div class="section__head">
+    <h2 id="collections-title" data-reveal>Shop by <em>collection</em></h2>
+    <a class="link link--under" href="{{ url_for('shop.listing') }}">View everything</a>
+  </div>
+  <div class="collections">
+    {% for category, image in collections %}
+      <a class="collection" href="{{ url_for('shop.category_listing', slug=category.slug) }}" data-reveal="clip">
+        {% if image %}<img src="{{ image_url(image) }}" alt="" loading="lazy" width="{{ image.width }}" height="{{ image.height }}">{% endif %}
+        <div class="collection__label"><h3>{{ category.name }}</h3><span class="eyebrow">Discover</span></div>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section section--tight wrap" aria-labelledby="new-title">
+  <div class="section__head">
+    <h2 id="new-title" data-reveal>New <em>arrivals</em></h2>
+    <a class="link link--under" href="{{ url_for('shop.listing', sort='newest') }}">Shop new in</a>
+  </div>
+  {% if cards %}
+    <div class="grid">{% for c in cards %}{{ product_card(c, image_url) }}{% endfor %}</div>
+  {% else %}
+    <div class="empty"><h3>The shelves are being restocked</h3><p>New pieces arrive soon.</p></div>
+  {% endif %}
+</section>
+
+<section class="section wrap editorial" aria-labelledby="story-title">
+  <div class="editorial__media" data-reveal="clip">
+    {% if cards and cards[-1].images %}<img src="{{ image_url(cards[-1].images[0]) }}" alt="" data-parallax loading="lazy">{% endif %}
+  </div>
+  <div class="stack">
+    <p class="eyebrow" data-reveal>Our approach</p>
+    <blockquote id="story-title" data-reveal>“Fewer, better things. Clothes you reach for again and again.”</blockquote>
+    <div class="values">
+      <div data-reveal data-stagger><h4>Honest materials</h4><p class="muted">Natural fibres from mills we know by name.</p></div>
+      <div data-reveal data-stagger><h4>Built to last</h4><p class="muted">Reinforced seams and finishes that soften with wear.</p></div>
+      <div data-reveal data-stagger><h4>Easy returns</h4><p class="muted">Thirty days to decide, with free returns.</p></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
