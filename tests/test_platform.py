@@ -103,6 +103,7 @@ def test_production_refuses_unsafe_settings(override, message):
         "PAYMENT_PROVIDER": "stripe",
         "STRIPE_SECRET_KEY": "sk_test_123",
         "STRIPE_WEBHOOK_SECRET": "whsec_123",
+        "STRIPE_PUBLISHABLE_KEY": "pk_test_123",
         "PUBLIC_BASE_URL": "https://shop.example.com",
         "RATELIMIT_STORAGE_URI": "redis://r:6379/1",
     }
