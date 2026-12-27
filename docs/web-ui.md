@@ -26,6 +26,14 @@ matching API routes.
   `<select>`, and quantity changes fall back to a submit button.
 - The admin console uses a separate, denser layout with no smooth scrolling.
 
+## Speed
+Pages for signed-out visitors are cached in Redis for `PAGE_CACHE_SECONDS` (default 30)
+and filled in with each visitor's own CSRF token and bag count. The category menu is
+cached for `CATALOG_CACHE_SECONDS` (default 60). So catalog edits, prices and the
+"in stock" note on product pages can take up to that long to show for signed-out
+visitors. Stock is always checked again when a shopper adds to the bag and at checkout.
+See `performance-report.md`.
+
 ## Security
 - Cookie sessions are signed, `HttpOnly`, `SameSite=Lax`, and `Secure` in production.
   The session stores an access token that is checked and can be revoked like an API token.

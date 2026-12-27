@@ -14,6 +14,7 @@
 
 ## Storefront and admin UI
 - Demo product pictures are drawn shapes, not photos. Real photos must be uploaded.
+- Signed-out visitors may see catalog changes up to 30 seconds late (page cache).
 - The UI is in English only and has no right-to-left layout.
 - Browser tests run in CI on Chromium only; Firefox and Safari are not tested.
 - The design has not had an accessibility audit with assistive technology users.
@@ -34,7 +35,8 @@
 - Deployment, backup and restore steps are written but not yet rehearsed on a server.
 - The Docker image builds in CI; the full Compose stack has not been started on a server yet.
 - OWASP ZAP baseline workflow exists but has not been run.
-- Load testing covered browsing and carts on a tiny catalog only (`performance-report.md`).
+- Load testing ran on one shared 4 vCPU machine with a 12-product catalog, without
+  Nginx or Docker (`performance-report.md`). It is not a test of millions of users.
 - Pillow CVE-2026-137940 has no fixed release; mitigated as described in `security-review.md`.
 
 ## Status

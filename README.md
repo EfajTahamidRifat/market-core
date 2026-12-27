@@ -99,7 +99,12 @@ E2E_BASE_URL=http://localhost:8000 E2E_ADMIN_PASSWORD=... pytest e2e
 ```
 CI runs them on every push and uploads page screenshots as the `screenshots` artifact.
 
-Load test: `k6 run -e BASE_URL=http://localhost:8000 loadtest/browse_and_cart.js`
+Load tests (k6; set `RATELIMIT_ENABLED=false` on a non-production copy):
+```bash
+python -m loadtest.prepare --users 2000 --out loadtest-users.json
+k6 run -e BASE_URL=http://localhost:8000 -e USERS=loadtest-users.json -e PEAK=200 loadtest/storefront_mix.js
+```
+The older API-only test is `k6 run -e BASE_URL=http://localhost:8000 loadtest/browse_and_cart.js`
 (see [performance report](docs/performance-report.md)).
 
 ## Documentation
