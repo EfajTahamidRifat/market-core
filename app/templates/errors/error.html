@@ -1,0 +1,12 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ status }} &middot; {{ store_name }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/shop.css') }}">{% endblock %}
+{% block body_class %}error-page{% endblock %}
+{% block body %}
+<main id="main" class="wrap error-wrap">
+  <p class="eyebrow">Error {{ status }}</p>
+  <h1 class="error-title">{{ message }}</h1>
+  <p class="muted">{% if status == 404 %}The page you are looking for has moved or never existed.{% elif status >= 500 %}Something went wrong on our side. Please try again in a moment.{% else %}Please go back and try again.{% endif %}</p>
+  <p><a class="btn" href="{{ url_for('shop.home') }}">Back to the shop</a></p>
+</main>
+{% endblock %}

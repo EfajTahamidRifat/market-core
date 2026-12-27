@@ -62,6 +62,23 @@ class ServiceUnavailable(AppError):
     code = "service_unavailable"
 
 
+WEB_BLUEPRINTS = {"shop", "account", "checkout", "admin"}
+
+
+def _wants_html() -> bool:
+    from flask import request
+
+    return request.blueprint in WEB_BLUEPRINTS or (
+        request.blueprint is None and not request.path.startswith(("/api/", "/healthz", "/readyz"))
+    )
+
+
+def _html_error(status: int, message: str):
+    from flask import render_template
+
+    return render_template("errors/error.html", status=status, message=message), status
+
+
 def error_body(code: str, message: str, details: Any = None) -> dict:
     return {"error": {"code": code, "message": message, "details": details}}
 
@@ -80,6 +97,8 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(AppError)
     def handle_app_error(err: AppError):
         _rollback()
+        if _wants_html():
+            return _html_error(err.status_code, err.message)
         return jsonify(error_body(err.code, err.message, err.details)), err.status_code
 
     @app.errorhandler(PydanticValidationError)
@@ -93,6 +112,8 @@ def register_error_handlers(app: Flask) -> None:
 
     @app.errorhandler(HTTPException)
     def handle_http(err: HTTPException):
+        if _wants_html():
+            return _html_error(err.code or 500, err.description or err.name)
         code = (err.name or "error").lower().replace(" ", "_")
         return jsonify(error_body(code, err.description or err.name)), err.code or 500
 
@@ -100,4 +121,6 @@ def register_error_handlers(app: Flask) -> None:
     def handle_unexpected(err: Exception):
         logger.exception("unhandled_error")
         _rollback()
+        if _wants_html():
+            return _html_error(500, "Something went wrong on our side. Please try again.")
         return jsonify(error_body("internal_error", "An unexpected error occurred")), 500
