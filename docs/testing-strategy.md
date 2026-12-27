@@ -10,6 +10,7 @@ Run locally:
 createdb market_test   # once
 pytest --cov
 ```
+Browser tests: see the README; CI uploads their screenshots as an artifact.
 
 | Layer | Files | What it covers |
 |---|---|---|
@@ -17,6 +18,8 @@ pytest --cov
 | Integration (HTTP + DB) | `test_identity.py`, `test_catalog_inventory.py`, `test_cart_customers.py`, `test_orders_refunds.py`, `test_admin_settings.py`, `test_reviews_notifications.py` | every endpoint group, with permissions |
 | Payments | `test_checkout_payments.py`, `test_stripe_provider.py` | checkout, webhooks, reconciliation, refunds, Stripe mapping |
 | Adversarial | mostly `test_checkout_payments.py` | see below |
+| Web UI (HTTP + DB) | `test_web.py` | pages render, CSP has no inline sources, CSRF required, sign-in and redirects, staff-only admin, full purchase with the test payment |
+| Browser (Playwright) | `e2e/test_storefront.py` | home, listing, product swatches, bag, register, address, checkout, payment, admin order, mobile menu, reduced motion, no CSP errors |
 | Contract | `test_platform.py` | every route in OpenAPI, committed spec up to date, auth matrix |
 | Performance guard | `test_platform.py` | product list query count does not grow with results |
 | Load | `loadtest/browse_and_cart.js` (k6) | browsing and cart throughput |
@@ -36,5 +39,5 @@ pytest --cov
 | Database interruption during checkout | `test_database_failure_during_checkout_leaves_nothing_behind` |
 
 ## Not covered yet
-- End-to-end browser tests (Playwright) wait for the UI.
+- Browser tests run on Chromium only, and only in CI (they need a running server).
 - A live Stripe test-mode run (needs test keys).
